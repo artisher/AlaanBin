@@ -125,7 +125,7 @@ export const RegisterComponent = () => {
                     autoComplete="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="+43..."
+                    
                 />
 
                 <Field
