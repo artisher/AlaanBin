@@ -222,7 +222,7 @@ export const HomeContent = () => {
         if (topWeekMovies.length === 0) return;
 
         const STORAGE_KEY = "alanbin_hero_movies";
-        const EXPIRE_TIME = 6 * 60 * 60 * 1000;
+        const EXPIRE_TIME = 3 * 60 * 60 * 1000;
 
         try {
             const saved = localStorage.getItem(STORAGE_KEY);

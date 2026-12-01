@@ -88,6 +88,10 @@ app.use((0, cors_1.default)({
 })); // اجازه دسترسی از فرانت
 app.use(express_1.default.json()); // خواندن داده‌های JSON
 app.use((0, cookie_parser_1.default)());
+// Live access check: login + active subscription (used by nginx auth_request and LivePlayer)
+app.get("/api/live/access", stream_middleware_1.default, (_req, res) => {
+    res.status(204).end();
+});
 app.use("/api/admin/monitoring", monitoring_routes_1.default);
 app.use("/api/live/fifa", fifa_routes_1.default);
 app.use("/api/live/euronews", euronews_routes_1.default);
