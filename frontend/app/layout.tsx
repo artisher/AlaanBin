@@ -4,9 +4,12 @@ import { Footer } from "@/components/Footer";
 import { vazirmatn, outfit } from "./fonts";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./providers/AuthProvider";
-import type { Metadata } from "next";
 
+
+import type { Metadata, Viewport } from 'next'
+import { pwaMetadata, pwaViewport } from './pwa'
 export const metadata: Metadata = {
+  ...pwaMetadata,
   metadataBase: new URL("https://alanbin.com"),
 
   title: {
@@ -34,7 +37,9 @@ export const metadata: Metadata = {
       "فیلم‌ها و سریال‌های ایرانی و خارجی را در پلتفرم الان بین کشف کنید.",
   },
 };
-
+export const viewport: Viewport = {
+  ...pwaViewport,
+};
 export default function RootLayout({
   children,
 }: Readonly<{
