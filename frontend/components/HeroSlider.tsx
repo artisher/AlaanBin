@@ -80,7 +80,7 @@ export const HeroSlider = ({ movies, onMovieClick }: HeroSliderProps) => {
 
                             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/75 to-transparent md:hidden" />
 
-                            <div className="absolute z-10 inset-x-4 bottom-32 flex flex-col items-end gap-3 sm:inset-x-8 sm:bottom-36 md:inset-x-auto md:right-12 md:bottom-44 md:max-w-[48%] lg:right-16 lg:bottom-44 lg:max-w-[45%] xl:right-24 xl:max-w-[42%] 2xl:right-32 2xl:max-w-[40%]">
+                            <div className="absolute z-10 inset-x-4 bottom-48 flex flex-col items-end gap-3 sm:inset-x-8 sm:bottom-48 md:inset-x-auto md:right-12 md:bottom-56 md:max-w-[48%] lg:right-16 lg:bottom-56 lg:max-w-[45%] xl:right-24 xl:max-w-[42%] 2xl:right-32 2xl:max-w-[40%]">
                                 <h1 className="w-full text-right text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] sm:text-4xl md:text-5xl lg:text-6xl 2xl:text-7xl [overflow-wrap:anywhere]">
                                     {movie.title}
                                 </h1>

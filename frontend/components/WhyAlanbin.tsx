@@ -28,7 +28,7 @@ const features = [
 
 export const WhyAlanbin = () => {
     return (
-        <section className="relative overflow-hidden bg-[#0B0F14] py-24">
+        <section className="relative overflow-hidden bg-[#0B0F14] py-16 md:py-24">
 
             {/* Background */}
 
@@ -129,7 +129,7 @@ export const WhyAlanbin = () => {
 
                 {/* Heading */}
 
-                <div className="mx-auto mb-16 max-w-3xl text-center">
+                <div className="mx-auto mb-10 max-w-3xl text-center md:mb-16">
 
                     <div
                         className="
@@ -157,7 +157,8 @@ export const WhyAlanbin = () => {
 
                     <h2
                         className="
-                        text-4xl
+                        text-3xl
+                        sm:text-4xl
                         font-extrabold
                         tracking-tight
                         text-white
@@ -201,7 +202,7 @@ export const WhyAlanbin = () => {
 
                 {/* Cards */}
 
-                <div className="grid gap-6 md:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
 
                     {features.map((feature, index) => {
 
@@ -218,7 +219,9 @@ export const WhyAlanbin = () => {
                                 border
                                 border-white/[0.08]
                                 bg-[#111827]/80
-                                p-8
+                                p-6
+                                sm:p-7
+                                lg:p-8
                                 text-center
                                 backdrop-blur-xl
                                 transition-all
@@ -277,10 +280,13 @@ export const WhyAlanbin = () => {
                                     className="
                                     relative
                                     mx-auto
-                                    mb-7
+                                    mb-5
+                                    md:mb-7
                                     flex
-                                    h-20
-                                    w-20
+                                    h-16
+                                    md:h-20
+                                    w-16
+                                    md:w-20
                                     items-center
                                     justify-center
                                     rounded-2xl
@@ -315,7 +321,8 @@ export const WhyAlanbin = () => {
 
                                 <h3
                                     className="
-                                    text-xl
+                                    text-lg
+                                    sm:text-xl
                                     font-bold
                                     text-white
                                     transition-colors
@@ -367,7 +374,7 @@ export const WhyAlanbin = () => {
 
                 {/* Bottom accent */}
 
-                <div className="mt-16 flex items-center justify-center gap-3">
+                <div className="mt-10 flex items-center justify-center gap-3 md:mt-16">
 
                     <div className="h-px w-20 bg-gradient-to-r from-transparent to-[#14c78b]/30" />
 

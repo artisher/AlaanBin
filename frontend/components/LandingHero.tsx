@@ -113,9 +113,10 @@ export const LandingHero = () => {
 
                             <h2
                                 className="
-                                    text-2xl
+                                    text-xl
                                     font-bold
                                     text-white
+                                    sm:text-2xl
                                 "
                             >
                                 برتر هفته
@@ -135,14 +136,15 @@ export const LandingHero = () => {
 
                         </div>
 
-                        <div className="flex items-start gap-5 overflow-hidden">
+                        <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 sm:gap-4 lg:gap-5">
 
                             {topWeekMovies.map((movie) => (
                                 <div
                                     key={movie._id}
                                     className="
-                w-[135px]
+                w-[128px]
                 shrink-0
+                snap-start
 
                 sm:w-[150px]
                 md:w-[170px]

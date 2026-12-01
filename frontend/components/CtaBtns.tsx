@@ -16,9 +16,12 @@ export const CtaBtns = () => {
                 gap-3
                 rounded-xl
                 bg-[#14c78b]
-                px-8
-                py-4
-                text-lg
+                px-7
+                sm:px-8
+                py-3.5
+                sm:py-4
+                text-base
+                sm:text-lg
                 font-bold
                 text-black
                 shadow-[0_0_35px_rgba(20,199,139,.35)]

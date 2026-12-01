@@ -46,13 +46,13 @@ export default function Step() {
 
                 {/* Header */}
 
-                <div className="text-center mb-14">
+                <div className="text-center mb-10 md:mb-14">
 
                     <span className="text-[#14c78b] font-semibold">
                         شروع استفاده از AlanBin
                     </span>
 
-                    <h2 className="mt-3 text-4xl font-bold text-white">
+                    <h2 className="mt-3 text-3xl font-bold text-white md:text-4xl">
                         فقط در سه مرحله
                     </h2>
 
@@ -96,7 +96,8 @@ export default function Step() {
                             {index !== steps.length - 1 && (
                                 <div
                                     className={`
-                        w-14
+                        w-10
+                        sm:w-14
                         h-[2px]
                         ${index < step
                                             ? "bg-[#14c78b]"
@@ -118,7 +119,9 @@ export default function Step() {
                     border
                     border-[#14c78b]/20
                     bg-[#111827]
-                    p-7
+                    p-6
+                    sm:p-8
+                    md:p-10
                     shadow-[0_0_40px_rgba(20,199,139,.08)]
                     text-center
                 "
@@ -146,7 +149,7 @@ export default function Step() {
                         {steps[step].badge}
                     </span>
 
-                    <h3 className="mt-3 text-2xl font-bold text-white">
+                    <h3 className="mt-3 text-xl font-bold text-white sm:text-2xl">
                         {steps[step].title}
                     </h3>
 
@@ -158,6 +161,8 @@ export default function Step() {
                         onClick={() => router.push(steps[step].href)}
                         className="
                        mt-6
+                        w-full
+                        sm:w-auto
                         bg-[#14c78b]
                         hover:bg-[#11b07a]
                         text-black
@@ -174,7 +179,7 @@ export default function Step() {
 
                     {/* Navigation */}
 
-                    <div className="flex justify-between mt-10">
+                    <div className="flex justify-between mt-8 md:mt-10">
 
                         <button
                             disabled={step === 0}

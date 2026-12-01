@@ -93,6 +93,22 @@ body {
     scrollbar-width: none;
 }
 
+/* Landing hero: keep slider dots above the "برتر هفته" row that overlaps the hero bottom */
+.hero-swiper .swiper-pagination {
+    bottom: 164px !important;
+}
+
+.hero-swiper .swiper-pagination-bullet {
+    background: rgba(255, 255, 255, 0.6);
+    opacity: 1;
+}
+
+.hero-swiper .swiper-pagination-bullet-active {
+    width: 20px;
+    border-radius: 9999px;
+    background: #14c78b;
+}
+
 /* TVs / low-power devices: kill non-essential animation */
 @media (prefers-reduced-motion: reduce) {
 
