@@ -8,6 +8,7 @@ import { AuthProvider } from "./providers/AuthProvider";
 
 import type { Metadata, Viewport } from 'next'
 import { pwaMetadata, pwaViewport } from './pwa'
+import InstallPrompt from "./install-prompt";
 export const metadata: Metadata = {
   ...pwaMetadata,
   metadataBase: new URL("https://alanbin.com"),
@@ -68,7 +69,7 @@ bg-[#0B0F14] overflow-x-hidden`}
           <Menu />
 
           {children}
-
+          <InstallPrompt />
           <Footer />
 
           <Toaster
