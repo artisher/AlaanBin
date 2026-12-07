@@ -15,7 +15,10 @@ import {
     ShieldAlert,
     X,
     Film,
+    Crown,
+    Infinity as InfinityIcon,
 } from "lucide-react";
+import Link from "next/link";
 import toast from "react-hot-toast";
 
 import type { Movie } from "@/types/movies";
@@ -39,6 +42,8 @@ interface Profile {
     city: string;
     subscriptionExpireDate: string;
     hasActiveSubscription: boolean;
+    role?: string;
+    isTrial?: boolean;
 }
 
 type FavoriteMovie = Movie & { contentType: "movie" };
@@ -81,10 +86,20 @@ export const ProfileCard = ({
         const expire = userProfile.subscriptionExpireDate ? new Date(userProfile.subscriptionExpireDate) : null;
         const valid = expire && !isNaN(expire.getTime());
         const daysLeft = valid ? Math.max(0, Math.ceil((expire!.getTime() - Date.now()) / 86_400_000)) : 0;
+        const unlimited = userProfile.role === "admin";
         return {
             active: userProfile.hasActiveSubscription,
+            unlimited,
+            trial: !!userProfile.isTrial,
             daysLeft,
-            expireText: valid ? expire!.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" }) : "نامشخص",
+            // Persian calendar + Gregorian, since most users live abroad
+            expireText: valid
+                ? expire!.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric", timeZone: "Europe/Vienna" })
+                : "نامشخص",
+            expireTextGregorian: valid
+                ? expire!.toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "Europe/Vienna" })
+                : "",
+            endingSoon: !unlimited && userProfile.hasActiveSubscription && daysLeft <= 5,
             percent: Math.min(100, Math.round((daysLeft / SUB_PERIOD_DAYS) * 100)),
         };
     }, [userProfile]);
@@ -228,7 +243,7 @@ export const ProfileCard = ({
                             }`}
                     >
                         {sub.active ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
-                        {sub.active ? "اشتراک فعال" : "اشتراک منقضی شده"}
+                        {sub.unlimited ? "اشتراک نامحدود" : sub.active ? (sub.trial ? "دوره‌ی رایگان" : "اشتراک فعال") : "اشتراک منقضی شده"}
                     </span>
                 </header>
 
@@ -237,7 +252,7 @@ export const ProfileCard = ({
                     <Stat
                         icon={CalendarDays}
                         label="روز باقی‌مانده"
-                        value={sub.active ? fa(sub.daysLeft) : "۰"}
+                        value={sub.unlimited ? "∞" : sub.active ? fa(sub.daysLeft) : "۰"}
                         accent={sub.active ? ACCENT : "#ef4444"}
                     />
                     <Stat icon={Heart} label="علاقه‌مندی‌ها" value={fa(favorites.length)} accent="#e879a6" />
@@ -272,11 +287,16 @@ export const ProfileCard = ({
                         <div className="mb-6 flex items-center justify-between">
                             <h2 className="font-semibold">وضعیت اشتراک</h2>
                             <span className="font-mono text-[11px] tracking-wider text-white/30" dir="ltr">
-                                {sub.active ? "ACTIVE" : "EXPIRED"}
+                                {sub.unlimited ? "UNLIMITED" : sub.active ? (sub.trial ? "FREE TRIAL" : "ACTIVE") : "EXPIRED"}
                             </span>
                         </div>
 
-                        {sub.active ? (
+                        {sub.unlimited ? (
+                            <div className="flex items-center gap-3">
+                                <InfinityIcon size={36} className="text-[#14c78b]" />
+                                <p className="text-sm leading-7 text-white/55">حساب مدیر؛ اشتراک بدون تاریخ پایان.</p>
+                            </div>
+                        ) : sub.active ? (
                             <>
                                 <div className="flex items-end gap-2">
                                     <span className="text-5xl font-bold tabular-nums" suppressHydrationWarning>
@@ -292,12 +312,18 @@ export const ProfileCard = ({
                                     />
                                 </div>
 
-                                <div className="mt-4 flex items-center justify-between text-sm">
-                                    <span className="text-white/45">تاریخ پایان</span>
-                                    <span className="font-medium text-white/85" suppressHydrationWarning>
-                                        {sub.expireText}
-                                    </span>
-                                </div>
+                                <ExpiryRows sub={sub} />
+
+                                {sub.endingSoon && (
+                                    <p className="mt-4 rounded-md border border-[#e3a64a]/30 bg-[#e3a64a]/10 px-3 py-2 text-xs leading-6 text-[#f0c36d]">
+                                        {sub.trial ? "دوره‌ی رایگان شما" : "اشتراک شما"} به‌زودی تمام می‌شود. برای اینکه تماشا قطع نشود، همین حالا تمدید کنید.
+                                    </p>
+                                )}
+
+                                <RenewButton
+                                    label={sub.trial ? "خرید اشتراک" : "تمدید اشتراک"}
+                                    primary={sub.endingSoon || sub.trial}
+                                />
                             </>
                         ) : (
                             <>
@@ -305,12 +331,8 @@ export const ProfileCard = ({
                                     اشتراک شما به پایان رسیده است. برای ادامه تماشای فیلم‌ها، سریال‌ها و پخش زنده، اشتراک
                                     خود را تمدید کنید.
                                 </p>
-                                <div className="mt-4 flex items-center justify-between text-sm">
-                                    <span className="text-white/45">تاریخ پایان</span>
-                                    <span className="font-medium text-white/85" suppressHydrationWarning>
-                                        {sub.expireText}
-                                    </span>
-                                </div>
+                                {sub.expireTextGregorian && <ExpiryRows sub={sub} />}
+                                <RenewButton label="تمدید اشتراک" primary />
                             </>
                         )}
                     </section>
@@ -404,6 +426,49 @@ export const ProfileCard = ({
 };
 
 /* ---------- Small pieces ---------- */
+
+function ExpiryRows({
+    sub,
+}: {
+    sub: { expireText: string; expireTextGregorian: string };
+}) {
+    return (
+        <div className="mt-4 space-y-2 text-sm">
+            <div className="flex items-center justify-between">
+                <span className="text-white/45">تاریخ پایان</span>
+                <span className="font-medium text-white/85" suppressHydrationWarning>
+                    {sub.expireText}
+                </span>
+            </div>
+            {sub.expireTextGregorian && (
+                <div className="flex items-center justify-between">
+                    <span className="text-white/45">به میلادی</span>
+                    <span dir="ltr" className="font-medium text-white/70" suppressHydrationWarning>
+                        {sub.expireTextGregorian}
+                    </span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function RenewButton({ label, primary }: { label: string; primary?: boolean }) {
+    return (
+        <Link
+            href="/subscription"
+            data-tv-focus
+            data-umami-event="renew-click"
+            className={`tv-focus mt-5 flex h-11 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-transform duration-200 hover:scale-[1.02] ${
+                primary
+                    ? "bg-[#14c78b] text-[#0B0F14]"
+                    : "border border-white/15 text-white hover:border-white/30 hover:bg-white/[0.04]"
+            }`}
+        >
+            <Crown size={16} />
+            {label}
+        </Link>
+    );
+}
 
 function Stat({
     icon: Icon,

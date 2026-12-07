@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { User } from "../models/User";
+import { hasActiveSubscription, tokenMatchesUser } from "../lib/auth-utils";
 
 export const signStreamToken = (userId: string, path: string) =>
     jwt.sign({ id: userId, p: path, k: "stream" }, process.env.JWT_SECRET!, { expiresIn: "8h" });
@@ -21,7 +22,13 @@ const checkStreamAccess = async (req: Request, res: Response, next: NextFunction
         }
 
         const user = await User.findById(decoded.id);
-        if (!user || !user.subscriptionExpireDate || new Date(user.subscriptionExpireDate) < new Date()) {
+
+        // login cookies are checked against the user's token version; short-lived stream tokens are not
+        if (!user || (!st && !tokenMatchesUser(decoded, user))) {
+            return res.status(401).json({ success: false, code: "INVALID_TOKEN" });
+        }
+
+        if (!hasActiveSubscription(user)) {
             return res.status(403).json({ success: false, code: "SUBSCRIPTION_REQUIRED" });
         }
 

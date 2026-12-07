@@ -8,7 +8,9 @@ export const CtaBtns = () => {
 
     return (
         <button
-            onClick={() => router.push("/login")}
+            onClick={() => router.push("/register")}
+            data-umami-event="trial-cta"
+            data-umami-event-from="landing-cta"
             className="
                 group
                 inline-flex
@@ -34,7 +36,7 @@ export const CtaBtns = () => {
                 cursor-pointer
             "
         >
-            شروع تماشا
+            شروع ۷ روز رایگان
 
             <ArrowLeft
                 size={20}

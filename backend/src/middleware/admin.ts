@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { User } from "../models/User";
+import { tokenMatchesUser } from "../lib/auth-utils";
 
 export const adminMiddleware = async (
     req: Request,
@@ -22,13 +23,14 @@ export const adminMiddleware = async (
         ) as {
             id: string;
             role: string;
+            tv?: number;
         };
 
         const user = await User.findById(decoded.id);
 
-        if (!user) {
-            return res.status(404).json({
-                message: "کاربر پیدا نشد",
+        if (!user || !tokenMatchesUser(decoded, user)) {
+            return res.status(401).json({
+                message: "احراز هویت نشده",
             });
         }
 

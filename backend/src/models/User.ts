@@ -27,6 +27,16 @@ const userSchema = new mongoose.Schema({
 
   subscriptionExpireDate: Date,
 
+  // set when the automatic free trial was granted at sign-up
+  trialStartedAt: Date,
+
+  // bumped on password change so older login tokens stop working
+  tokenVersion: { type: Number, default: 0 },
+
+  // password reset by email (only the SHA-256 hash of the token is stored)
+  resetPasswordTokenHash: { type: String, select: false },
+  resetPasswordExpires: { type: Date, select: false },
+
   favoriteTitle: [
     {
       type: mongoose.Schema.Types.ObjectId,

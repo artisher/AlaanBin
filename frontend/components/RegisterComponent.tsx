@@ -77,7 +77,14 @@ export const RegisterComponent = () => {
                 return;
             }
 
-            toast.success("حساب کاربری با موفقیت ساخته شد.");
+            const trialDays = Number(data.trialDays) || 0;
+            toast.success(
+                trialDays > 0
+                    ? `خوش آمدید! ${trialDays.toLocaleString("fa-IR")} روز اشتراک رایگان برای شما فعال شد.`
+                    : "حساب کاربری با موفقیت ساخته شد.",
+                { duration: 6000 }
+            );
+            (window as { umami?: { track: (e: string) => void } }).umami?.track("register");
             await refreshUser().catch(() => { });
             router.refresh();
             router.push("/home");
@@ -94,7 +101,7 @@ export const RegisterComponent = () => {
             wide
             tag="SIGN UP"
             title="ساخت حساب کاربری"
-            subtitle="چند ثانیه وقت بگذار و به الان‌بین بپیوند."
+            subtitle="ثبت‌نام کن و ۷ روز رایگان تماشا کن؛ بدون کارت بانکی و بدون پرداخت."
             footer={
                 <>
                     قبلاً ثبت‌نام کرده‌اید؟{" "}

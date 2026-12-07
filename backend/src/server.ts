@@ -35,12 +35,57 @@ import bbcPersianLiveRoutes from "./live/international/bbc-persian.routes";
 import projectLeonLiveRoutes from "./live/international/project-leon.routes";
 import voaLiveRoutes from "./live/international/voa.routes";
 import iranInternationalLiveRoutes from "./live/international/iran-international.routes";
+import rateLimit from "express-rate-limit";
+import {
+    clearAuthCookie,
+    emailQuery,
+    EMAIL_RE,
+    hasActiveSubscription,
+    issueAuthCookie,
+    str,
+    tokenMatchesUser,
+} from "./lib/auth-utils";
+import { mailEnabled, resetPasswordEmail, sendMail } from "./lib/mailer";
 
 dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 const isProduction = process.env.APP_ENV === "production";
 const execFileAsync = promisify(execFile);
+
+// behind nginx: take the client IP from the X-Forwarded-For header nginx adds (needed for rate limits)
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// Brute-force protection for the auth endpoints (per client IP)
+const limiterMessage = (message: string) => ({ message });
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: limiterMessage("تعداد تلاش‌های ناموفق زیاد بود. لطفاً ۱۵ دقیقه دیگر دوباره امتحان کنید."),
+});
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: limiterMessage("تعداد ثبت‌نام‌ها از این اینترنت زیاد بود. لطفاً یک ساعت دیگر امتحان کنید."),
+});
+const passwordResetLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: limiterMessage("درخواست‌ها زیاد بود. لطفاً یک ساعت دیگر دوباره امتحان کنید."),
+});
+
+// used so a login for an unknown email takes as long as a wrong password
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("alanbin-timing-placeholder", 10);
+const TRIAL_DAYS = Math.max(0, Number(process.env.TRIAL_DAYS ?? 7));
+const SITE_URL = (process.env.CLIENT_URL || "https://alanbin.com").replace(/\/+$/, "");
 // تنظیمات امنیتی و پارس کردن داده‌ها
 app.use(
     cors({
@@ -54,6 +99,12 @@ app.use(
 ); // اجازه دسترسی از فرانت
 app.use(express.json()); // خواندن داده‌های JSON
 app.use(cookieParser());
+
+// Old in-app proxies for tv1/tv3/varzesh/irinn. Live TV is now served by nginx (/live/...),
+// these had no login check on their segment routes, so they are switched off.
+app.use(["/api/live/tv1", "/api/live/tv3", "/api/live/varzesh", "/api/live/irinn"], (_req, res) => {
+    res.status(410).json({ message: "gone" });
+});
 
 // Live access check: login + active subscription (used by nginx auth_request and LivePlayer)
 app.get("/api/live/access", checkStreamAccess, (_req, res) => {
@@ -2136,7 +2187,8 @@ app.put(
             const { id } = req.params;
             const updateData = { ...req.body };
 
-            if (updateData.password?.trim()) {
+            const passwordChanged = typeof updateData.password === "string" && !!updateData.password.trim();
+            if (passwordChanged) {
                 updateData.password = await bcrypt.hash(updateData.password, 10);
             } else {
                 delete updateData.password;
@@ -2147,6 +2199,14 @@ app.put(
             delete updateData._id;
             delete updateData.__v;
             delete updateData.signUpDate;
+            delete updateData.tokenVersion;
+            delete updateData.resetPasswordTokenHash;
+            delete updateData.resetPasswordExpires;
+
+            // new password => log the user out everywhere
+            if (passwordChanged) {
+                updateData.$inc = { tokenVersion: 1 };
+            }
 
             // فقط مقادیر مجاز برای نقش
             if (updateData.role !== undefined && !["user", "admin"].includes(updateData.role)) {
@@ -2170,8 +2230,8 @@ app.put(
             const { password, ...safeUser } = updatedUser.toObject();
             res.json(safeUser);
         } catch (err) {
-            const error = err as Error;
-            res.status(500).json({ message: "خطا در بروزرسانی", error: error.message });
+            console.error("admin update user error:", err);
+            res.status(500).json({ message: "خطا در بروزرسانی" });
         }
     }
 );
@@ -4044,23 +4104,53 @@ app.get("/api/favorites", async (req, res) => {
 //دریافت فیلم مورد علاقه
 
 //auth 
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', registerLimiter, async (req, res) => {
     try {
-        const {
-            fullName,
-            phoneNumber,
-            email,
-            password,
-            country,
-            city
-        } = req.body;
+        const fullName = str(req.body?.fullName, 80);
+        const phoneNumber = str(req.body?.phoneNumber, 30);
+        const email = str(req.body?.email, 254).toLowerCase();
+        const password = typeof req.body?.password === "string" ? req.body.password : "";
+        const country = str(req.body?.country, 80);
+        const city = str(req.body?.city, 80);
 
-        const existingUser = await User.findOne({ email });
+        if (fullName.length < 2) {
+            return res.status(400).json({ message: "نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد" });
+        }
+        if (!EMAIL_RE.test(email)) {
+            return res.status(400).json({ message: "ایمیل معتبر نیست" });
+        }
+        const phoneDigits = phoneNumber.replace(/\D/g, "");
+        if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+            return res.status(400).json({ message: "شماره موبایل معتبر نیست" });
+        }
+        if (password.length < 8 || password.length > 128) {
+            return res.status(400).json({ message: "رمز عبور باید حداقل ۸ کاراکتر باشد" });
+        }
+
+        const existingUser = await User.findOne(emailQuery(email));
 
         if (existingUser) {
             return res.status(400).json({
                 message: "ایمیل قبلاً ثبت شده"
             });
+        }
+
+        // Free trial: once per phone number (same digits = same person)
+        let trialExpireDate: Date | undefined;
+        if (TRIAL_DAYS > 0) {
+            const last7 = phoneDigits.slice(-7);
+            const samePhone = await User.find(
+                { phoneNumber: { $regex: last7.split("").join("\\D*") + "\\D*$" } },
+                { phoneNumber: 1 }
+            ).lean();
+            const phoneUsed = samePhone.some((u) => {
+                const d = String(u.phoneNumber || "").replace(/\D/g, "");
+                const a = d.slice(-9), b = phoneDigits.slice(-9);
+                return a.length >= 7 && a === b;
+            });
+            if (!phoneUsed) {
+                trialExpireDate = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+            }
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -4071,65 +4161,56 @@ app.post('/api/auth/register', async (req, res) => {
             email,
             password: hashedPassword,
             country,
-            city
+            city,
+            ...(trialExpireDate && {
+                subscriptionExpireDate: trialExpireDate,
+                trialStartedAt: new Date(),
+            }),
         });
+
+        // log the new user straight in
+        issueAuthCookie(res, user);
 
         res.status(201).json({
             message: "ثبت نام موفق",
-            userId: user._id
+            userId: user._id,
+            trialDays: trialExpireDate ? TRIAL_DAYS : 0,
         });
 
     } catch (err) {
+        console.error("register error:", err);
         res.status(500).json({
             message: "خطا در ثبت نام"
         });
     }
 });
 //لاگین
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
     try {
+        const email = str(req.body?.email, 254);
+        const password = typeof req.body?.password === "string" ? req.body.password : "";
+        const invalid = () => res.status(400).json({ message: "ایمیل یا رمز عبور اشتباه است" });
 
-        const { email, password } = req.body;
+        if (!email || !password) {
+            return invalid();
+        }
 
-        const user = await User.findOne({ email });
+        const user = await User.findOne(emailQuery(email));
 
         if (!user) {
-            return res.status(400).json({
-                message: "کاربر یافت نشد"
-            });
+            // same answer as a wrong password, so nobody can test which emails have accounts
+            await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+            return invalid();
         }
 
-        const isMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
+        const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
-            return res.status(400).json({
-                message: "رمز عبور اشتباه است"
-            });
+            return invalid();
         }
 
-        const token = jwt.sign(
-            {
-                id: user._id,
-                role: user.role
-            },
-            process.env.JWT_SECRET!,
-            {
-                expiresIn: "30d"
-            }
-        );
+        issueAuthCookie(res, user);
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            maxAge: 1000 * 60 * 60 * 24 * 30,
-            sameSite: "lax",
-            secure: isProduction,
-            ...(isProduction && {
-                domain: ".alanbin.com",
-            }),
-        });
         res.json({
             message: "ورود موفق",
             user: {
@@ -4141,30 +4222,103 @@ app.post('/api/auth/login', async (req, res) => {
         });
 
     } catch (err) {
+        console.error("login error:", err);
         res.status(500).json({
             message: "خطا در ورود"
         });
     }
 });
-//لاگ اوت 
-app.post("/api/auth/logout", (req, res) => {
-    res.clearCookie("token", {
-        httpOnly: true,
 
-        sameSite: "lax",
-        secure: isProduction,
-        ...(isProduction && {
-            domain: ".alanbin.com",
-        }),
-        path: "/",
-    });
+// فراموشی رمز: لینک تغییر رمز به ایمیل
+app.post("/api/auth/forgot-password", passwordResetLimiter, async (req, res) => {
+    const email = str(req.body?.email, 254);
+    // always the same answer, whether or not the email has an account
+    // mailEnabled says whether email sending is set up at all (same for every request, reveals nothing about accounts)
+    const done = () =>
+        res.json({
+            message: "اگر این ایمیل در الان‌بین حساب داشته باشد، لینک تغییر رمز برایش ارسال شد.",
+            mailEnabled: mailEnabled(),
+        });
+
+    try {
+        if (!EMAIL_RE.test(email)) {
+            return res.status(400).json({ message: "ایمیل معتبر نیست" });
+        }
+
+        const user = await User.findOne(emailQuery(email));
+        if (!user) return done();
+
+        const rawToken = crypto.randomBytes(32).toString("hex");
+        const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+
+        await User.updateOne(
+            { _id: user._id },
+            { $set: { resetPasswordTokenHash: tokenHash, resetPasswordExpires: new Date(Date.now() + 60 * 60 * 1000) } }
+        );
+
+        const link = `${SITE_URL}/reset-password?token=${rawToken}`;
+        const mail = resetPasswordEmail(user.fullName, link);
+        await sendMail(user.email, mail.subject, mail.html, mail.text);
+
+        return done();
+    } catch (err) {
+        console.error("forgot-password error:", err);
+        return done();
+    }
+});
+
+app.post("/api/auth/reset-password", passwordResetLimiter, async (req, res) => {
+    try {
+        const token = str(req.body?.token, 200);
+        const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+        if (!/^[a-f0-9]{64}$/.test(token)) {
+            return res.status(400).json({ message: "لینک تغییر رمز نامعتبر است" });
+        }
+        if (password.length < 8 || password.length > 128) {
+            return res.status(400).json({ message: "رمز عبور باید حداقل ۸ کاراکتر باشد" });
+        }
+
+        const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+        const user = await User.findOne({
+            resetPasswordTokenHash: tokenHash,
+            resetPasswordExpires: { $gt: new Date() },
+        });
+
+        if (!user) {
+            return res.status(400).json({ message: "لینک تغییر رمز نامعتبر است یا منقضی شده. دوباره درخواست بدهید." });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const updated = await User.findByIdAndUpdate(
+            user._id,
+            {
+                $set: { password: hashedPassword },
+                $unset: { resetPasswordTokenHash: 1, resetPasswordExpires: 1 },
+                $inc: { tokenVersion: 1 },
+            },
+            { new: true }
+        );
+
+        // every old session is now invalid; log in on this device with the new password
+        if (updated) issueAuthCookie(res, updated);
+
+        return res.json({ message: "رمز عبور با موفقیت تغییر کرد" });
+    } catch (err) {
+        console.error("reset-password error:", err);
+        return res.status(500).json({ message: "خطا در تغییر رمز عبور" });
+    }
+});
+//لاگ اوت
+app.post("/api/auth/logout", (req, res) => {
+    clearAuthCookie(res);
 
     res.json({
         message: "خروج موفق",
     });
 
 });
-//دیتای منو و اکانت 
+//دیتای منو و اکانت
 app.get("/api/auth/me", async (req, res) => {
 
     try {
@@ -4184,26 +4338,19 @@ app.get("/api/auth/me", async (req, res) => {
         ) as {
             id: string;
             role: string;
+            tv?: number;
         };
 
         const user = await User.findById(decoded.id)
 
-        if (!user) {
-            res.clearCookie("token", {
-                httpOnly: true,
-                sameSite: "lax",
-                secure: isProduction,
-                ...(isProduction && {
-                    domain: ".alanbin.com",
-                }),
-                path: "/",
-            });
+        if (!user || !tokenMatchesUser(decoded, user)) {
+            clearAuthCookie(res);
 
             return res.status(401).json({
                 success: false,
                 isAuthenticated: false,
-                code: "ACCOUNT_DELETED",
-                message: "حساب کاربری شما حذف شده است"
+                code: user ? "SESSION_EXPIRED" : "ACCOUNT_DELETED",
+                message: user ? "لطفاً دوباره وارد شوید" : "حساب کاربری شما حذف شده است"
             });
         }
 
@@ -4218,9 +4365,12 @@ app.get("/api/auth/me", async (req, res) => {
                 city: user.city,
                 role: user.role,
                 subscriptionExpireDate: user.subscriptionExpireDate,
-                hasActiveSubscription:
+                hasActiveSubscription: hasActiveSubscription(user),
+                isTrial:
+                    !!user.trialStartedAt &&
                     !!user.subscriptionExpireDate &&
-                    new Date(user.subscriptionExpireDate) > new Date(),
+                    new Date(user.subscriptionExpireDate).getTime() - new Date(user.trialStartedAt).getTime() <=
+                        (TRIAL_DAYS + 1) * 24 * 60 * 60 * 1000,
             }
         });
 
@@ -4232,7 +4382,25 @@ app.get("/api/auth/me", async (req, res) => {
     }
 });
 
-
+// آمار عمومی برای صفحه‌ی اصلی
+let publicStatsCache: { at: number; data: unknown } | null = null;
+app.get("/api/public/stats", async (_req, res) => {
+    try {
+        if (!publicStatsCache || Date.now() - publicStatsCache.at > 10 * 60 * 1000) {
+            const [movies, series, episodes] = await Promise.all([
+                Movie.countDocuments(),
+                Series.countDocuments(),
+                Episode.countDocuments(),
+            ]);
+            publicStatsCache = { at: Date.now(), data: { movies, series, episodes, trialDays: TRIAL_DAYS } };
+        }
+        res.setHeader("Cache-Control", "public, max-age=600");
+        res.json(publicStatsCache.data);
+    } catch (err) {
+        console.error("public stats error:", err);
+        res.status(500).json({ message: "error" });
+    }
+});
 
 //tiecket
 // ثبت درخواست‌های کاربر

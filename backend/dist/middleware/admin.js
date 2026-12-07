@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.adminMiddleware = void 0;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = require("../models/User");
+const auth_utils_1 = require("../lib/auth-utils");
 const adminMiddleware = async (req, res, next) => {
     try {
         const token = req.cookies.token;
@@ -16,9 +17,9 @@ const adminMiddleware = async (req, res, next) => {
         }
         const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET);
         const user = await User_1.User.findById(decoded.id);
-        if (!user) {
-            return res.status(404).json({
-                message: "کاربر پیدا نشد",
+        if (!user || !(0, auth_utils_1.tokenMatchesUser)(decoded, user)) {
+            return res.status(401).json({
+                message: "احراز هویت نشده",
             });
         }
         if (user.role !== "admin") {

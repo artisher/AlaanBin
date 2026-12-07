@@ -9,6 +9,11 @@ import { AuthProvider } from "./providers/AuthProvider";
 import type { Metadata, Viewport } from 'next'
 import { pwaMetadata, pwaViewport } from './pwa'
 import InstallPrompt from "./install-prompt";
+import Script from "next/script";
+
+// Visitor analytics (Umami, cookie-free). Turned on by setting NEXT_PUBLIC_UMAMI_WEBSITE_ID in frontend/.env
+const UMAMI_WEBSITE_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+const UMAMI_SRC = process.env.NEXT_PUBLIC_UMAMI_SRC || "https://cloud.umami.is/script.js";
 export const metadata: Metadata = {
   ...pwaMetadata,
   metadataBase: new URL("https://alanbin.com"),
@@ -76,6 +81,15 @@ bg-[#0B0F14] overflow-x-hidden`}
             position="top-center"
             reverseOrder={false}
           />
+
+          {UMAMI_WEBSITE_ID && (
+            <Script
+              src={UMAMI_SRC}
+              data-website-id={UMAMI_WEBSITE_ID}
+              data-domains="alanbin.com"
+              strategy="afterInteractive"
+            />
+          )}
 
         </AuthProvider>
       </body>

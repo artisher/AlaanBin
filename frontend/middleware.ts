@@ -18,11 +18,7 @@ export async function middleware(req: NextRequest) {
     //     url.pathname = '/subscription';
     //     return NextResponse.redirect(url);
     // }
-    if (url.pathname === '/subscription' && !sessionCookie) {
-
-        url.pathname = '/login'
-        return NextResponse.redirect(url);
-    }
+    // /subscription is public: visitors can see prices before signing up
 
     if (url.pathname === '/' && sessionCookie || url.pathname === "/login" && sessionCookie || url.pathname === "/register" && sessionCookie) {
 
@@ -55,7 +51,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/', '/login', '/register', '/subscription', '/home', '/account', '/movies/:path*', '/series/:path*', '/admin'],
+    matcher: ['/', '/login', '/register', '/home', '/account', '/movies/:path*', '/series/:path*', '/admin'],
 
 };
 

@@ -2,6 +2,7 @@
 import { AdminMainComponent } from "@/components/AdminMainComponent";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Series } from "@/types/Series";
 
 export default async function AdminDashboard() {
     const cookieStore = await cookies();
@@ -15,31 +16,44 @@ export default async function AdminDashboard() {
             },
         }
     );
-    const resSeries = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/series`,
-        {
-            cache: "no-store",
-            headers: {
-                Cookie: cookieStore.toString(),
-            },
-        }
-    );
+    // /api/series is paginated (default 20, max 50 per page), so fetch every page
+    const allSeries: Series[] = [];
+    let seriesPage = 1;
+    let seriesTotalPages = 1;
 
-    if (resSeries.status === 401) {
-        redirect("/login");
-    }
-
-    if (!resSeries.ok) {
-        throw new Error(
-            `خطا در دریافت سریال‌ها: ${resSeries.status}`
+    do {
+        const resSeries = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/series?page=${seriesPage}&limit=50`,
+            {
+                cache: "no-store",
+                headers: {
+                    Cookie: cookieStore.toString(),
+                },
+            }
         );
-    }
 
-    const seriesList = await resSeries.json();
+        if (resSeries.status === 401) {
+            redirect("/login");
+        }
 
-    if (!seriesList || !Array.isArray(seriesList.series)) {
-        throw new Error("Invalid series response");
-    }
+        if (!resSeries.ok) {
+            throw new Error(
+                `خطا در دریافت سریال‌ها: ${resSeries.status}`
+            );
+        }
+
+        const pageData = await resSeries.json();
+
+        if (!pageData || !Array.isArray(pageData.series)) {
+            throw new Error("Invalid series response");
+        }
+
+        allSeries.push(...pageData.series);
+        seriesTotalPages = Number(pageData.totalPages) || 1;
+        seriesPage++;
+    } while (seriesPage <= seriesTotalPages && seriesPage <= 100);
+
+    const seriesList = { series: allSeries };
     // ادمین لاگین نیست یا توکن معتبر نیست
     if (resMovie.status === 401) {
         redirect("/login");

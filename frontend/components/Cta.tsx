@@ -30,8 +30,8 @@ export const Cta = () => {
                 </h2>
 
                 <p className="mt-5 max-w-2xl text-base leading-8 text-gray-400 md:mt-6 md:text-lg">
-                    تنها با چند کلیک عضو AlanBin شوید، اشتراک خود را فعال کنید
-                    و از آرشیو کامل فیلم‌ها و سریال‌ها لذت ببرید.
+                    ثبت‌نام کنید و ۷ روز کامل رایگان تماشا کنید؛ بدون کارت بانکی.
+                    بعد از آن از ماهی ۳٫۷۵ یورو.
                 </p>
 
                 <div className="mt-8 md:mt-10">

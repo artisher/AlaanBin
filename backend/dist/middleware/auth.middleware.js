@@ -5,7 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = require("../models/User");
-const isProduction = process.env.APP_ENV === "production";
+const auth_utils_1 = require("../lib/auth-utils");
 const checkSubscription = async (req, res, next) => {
     try {
         const token = req.cookies.token;
@@ -19,23 +19,23 @@ const checkSubscription = async (req, res, next) => {
         const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET);
         const user = await User_1.User.findById(decoded.id);
         if (!user) {
-            res.clearCookie("token", {
-                httpOnly: true,
-                sameSite: "lax",
-                secure: isProduction,
-                ...(isProduction && {
-                    domain: ".alanbin.com",
-                }),
-                path: "/",
-            });
+            (0, auth_utils_1.clearAuthCookie)(res);
             return res.status(401).json({
                 success: false,
                 code: "ACCOUNT_DELETED",
                 message: "حساب کاربری حذف شده است",
             });
         }
-        if (!user.subscriptionExpireDate ||
-            new Date(user.subscriptionExpireDate) < new Date()) {
+        if (!(0, auth_utils_1.tokenMatchesUser)(decoded, user)) {
+            (0, auth_utils_1.clearAuthCookie)(res);
+            return res.status(401).json({
+                success: false,
+                code: "SESSION_EXPIRED",
+                message: "لطفاً دوباره وارد شوید",
+            });
+        }
+        // admins always pass; everyone else needs a non-expired subscription
+        if (!(0, auth_utils_1.hasActiveSubscription)(user)) {
             return res.status(403).json({
                 success: false,
                 code: "SUBSCRIPTION_REQUIRED",
@@ -45,7 +45,6 @@ const checkSubscription = async (req, res, next) => {
         next();
     }
     catch (err) {
-        console.error("checkSubscription error:", err);
         return res.status(401).json({
             success: false,
             code: "INVALID_TOKEN",

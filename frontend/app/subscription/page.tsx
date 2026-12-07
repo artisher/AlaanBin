@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
-import { Check, Crown, MessageCircle, Smartphone, Tv } from "lucide-react";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { Check, Crown, Gift, MessageCircle, Smartphone, Tv } from "lucide-react";
 import TvNav from "@/components/TvNav";
+import {
+    WHATSAPP_DISPLAY,
+    TRIAL_DAYS,
+    plans,
+    fa,
+    perMonth,
+    saving,
+    discountPercent,
+    waLink,
+    planWhatsAppText,
+} from "@/lib/plans";
 
 export const metadata: Metadata = {
     title: "خرید اشتراک",
@@ -8,17 +21,7 @@ export const metadata: Metadata = {
     alternates: { canonical: "/subscription" },
 };
 
-const WHATSAPP_NUMBER = "4367761821284";
-const WHATSAPP_DISPLAY = "+43 677 618 21284";
-const MONTHLY_PRICE = 5;
-
-const plans = [
-    { id: 1, months: 1, title: "اشتراک ۱ ماهه", price: 5, desc: "دسترسی کامل به تمام فیلم‌ها و سریال‌ها به مدت یک ماه", popular: false },
-    { id: 2, months: 3, title: "اشتراک ۳ ماهه", price: 14, desc: "به‌صرفه‌ترین انتخاب برای اکثر کاربران", popular: true },
-    { id: 3, months: 6, title: "اشتراک ۶ ماهه", price: 27, desc: "کمترین هزینه ماهانه و بهترین ارزش خرید", popular: false },
-];
-
-const features = ["دسترسی کامل به آرشیو", "کیفیت Full HD", "بدون تبلیغات", "پشتیبانی واتساپ"];
+const features = ["دسترسی کامل به آرشیو", "پخش زنده شبکه‌ها", "کیفیت Full HD", "بدون تبلیغات", "پشتیبانی واتساپ"];
 
 const steps = [
     { title: "انتخاب پلن", text: "پلن موردنظر را انتخاب کنید و روی «خرید این اشتراک» بزنید." },
@@ -26,13 +29,9 @@ const steps = [
     { title: "فعال‌سازی", text: "بعد از تأیید پرداخت، اشتراک شما در کوتاه‌ترین زمان فعال می‌شود." },
 ];
 
-const fa = (n: number, digits = 0) =>
-    n.toLocaleString("fa-IR", { minimumFractionDigits: 0, maximumFractionDigits: digits });
+export default async function SubscriptionPage() {
+    const loggedIn = !!(await cookies()).get("token")?.value;
 
-const waLink = (text?: string) =>
-    `https://wa.me/${WHATSAPP_NUMBER}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
-
-export default function SubscriptionPage() {
     return (
         <main dir="rtl" className="relative min-h-screen overflow-hidden bg-[#0B0F14] text-white">
             <TvNav />
@@ -68,18 +67,44 @@ export default function SubscriptionPage() {
                     </p>
                 </header>
 
+                {/* ---------- Free trial (visitors without an account) ---------- */}
+                {!loggedIn && (
+                    <div className="mb-10 flex flex-col items-center justify-between gap-4 rounded-lg border border-[#14c78b]/30 bg-[#14c78b]/[0.06] p-5 text-center sm:flex-row sm:text-right">
+                        <div className="flex items-center gap-3">
+                            <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#14c78b]/15 sm:flex">
+                                <Gift size={20} className="text-[#14c78b]" />
+                            </span>
+                            <div>
+                                <p className="font-semibold">اول رایگان امتحان کنید</p>
+                                <p className="mt-1 text-sm text-white/55">
+                                    با ثبت‌نام، {fa(TRIAL_DAYS)} روز اشتراک کامل رایگان فعال می‌شود؛ بدون کارت بانکی و بدون پرداخت.
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href="/register"
+                            data-tv-focus
+                            data-umami-event="trial-cta"
+                            data-umami-event-from="subscription"
+                            className="tv-focus inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-[#14c78b] px-6 text-sm font-bold text-[#0B0F14] transition-transform duration-200 hover:scale-[1.03]"
+                        >
+                            شروع {fa(TRIAL_DAYS)} روز رایگان
+                        </Link>
+                    </div>
+                )}
+
                 {/* ---------- Plans ---------- */}
-                <section className="grid gap-4 md:grid-cols-3 md:gap-5">
+                <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
                     {plans.map((plan) => {
-                        const perMonth = plan.price / plan.months;
-                        const saving = MONTHLY_PRICE * plan.months - plan.price;
+                        const monthly = perMonth(plan);
+                        const saved = saving(plan);
 
                         return (
                             <article
                                 key={plan.id}
-                                className={`relative flex flex-col overflow-hidden rounded-lg border p-6 transition-[transform,border-color] duration-200 hover:-translate-y-1 sm:p-7 ${
+                                className={`relative flex flex-col overflow-hidden rounded-lg border p-6 transition-[transform,border-color] duration-200 hover:-translate-y-1 ${
                                     plan.popular
-                                        ? "border-[#14c78b]/50 bg-[#14c78b]/[0.05] md:-my-3 md:py-10"
+                                        ? "border-[#14c78b]/50 bg-[#14c78b]/[0.05] lg:-my-3 lg:py-9"
                                         : "border-white/[0.08] bg-[#11151c] hover:border-white/20"
                                 }`}
                             >
@@ -90,9 +115,15 @@ export default function SubscriptionPage() {
 
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-lg font-semibold">{plan.title}</h2>
-                                    {plan.popular ? (
-                                        <span className="rounded-md bg-[#14c78b] px-2 py-0.5 text-[11px] font-bold text-[#0B0F14]">
-                                            محبوب‌ترین
+                                    {plan.badge ? (
+                                        <span
+                                            className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                                                plan.popular
+                                                    ? "bg-[#14c78b] text-[#0B0F14]"
+                                                    : "border border-[#e3a64a]/40 bg-[#e3a64a]/15 text-[#f0c36d]"
+                                            }`}
+                                        >
+                                            {plan.badge}
                                         </span>
                                     ) : (
                                         <span className="font-mono text-[11px] tracking-wider text-white/25" dir="ltr">
@@ -108,10 +139,10 @@ export default function SubscriptionPage() {
                                 </div>
 
                                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                    <span className="text-white/40">ماهی {fa(perMonth, 2)} یورو</span>
-                                    {saving > 0 && (
+                                    <span className="text-white/40">ماهی {fa(monthly, 2)} یورو</span>
+                                    {saved > 0 && (
                                         <span className="rounded-md border border-[#14c78b]/30 bg-[#14c78b]/10 px-1.5 py-0.5 text-[#14c78b]">
-                                            {fa(saving)} یورو صرفه‌جویی
+                                            {fa(discountPercent(plan))}٪ تخفیف · {fa(saved)} یورو صرفه‌جویی
                                         </span>
                                     )}
                                 </div>
@@ -130,10 +161,12 @@ export default function SubscriptionPage() {
                                 </ul>
 
                                 <a
-                                    href={waLink(`سلام، می‌خواهم ${plan.title} الان‌بین (${plan.price} یورو) را تهیه کنم.`)}
+                                    href={waLink(planWhatsAppText(plan))}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     data-tv-focus
+                                    data-umami-event="buy-click"
+                                    data-umami-event-plan={plan.id}
                                     className={`tv-focus mt-auto flex h-12 items-center justify-center gap-2.5 rounded-md text-sm font-semibold transition-[transform,background-color,border-color] duration-200 hover:scale-[1.02] ${
                                         plan.popular
                                             ? "bg-[#14c78b] text-[#0B0F14]"
@@ -186,6 +219,7 @@ export default function SubscriptionPage() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 data-tv-focus
+                                data-umami-event="whatsapp-click"
                                 className="tv-focus mt-6 inline-flex h-12 items-center gap-2.5 rounded-md bg-[#14c78b] px-6 text-sm font-semibold text-[#0B0F14] transition-transform duration-200 hover:scale-[1.02]"
                             >
                                 <MessageCircle size={18} />
