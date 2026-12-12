@@ -47,6 +47,7 @@ const stream_middleware_1 = __importStar(require("./middleware/stream.middleware
 const Movie_1 = require("./models/Movie");
 const Series_1 = require("./models/Series");
 const Episode_1 = require("./models/Episode");
+const slug_1 = require("./lib/slug");
 const User_1 = require("./models/User");
 const auth_middleware_1 = __importDefault(require("./middleware/auth.middleware"));
 const admin_1 = require("./middleware/admin");
@@ -109,7 +110,7 @@ const passwordResetLimiter = (0, express_rate_limit_1.default)({
 });
 // used so a login for an unknown email takes as long as a wrong password
 const DUMMY_PASSWORD_HASH = bcryptjs_1.default.hashSync("alanbin-timing-placeholder", 10);
-const TRIAL_DAYS = Math.max(0, Number(process.env.TRIAL_DAYS ?? 7));
+const TRIAL_DAYS = Math.max(0, Number(process.env.TRIAL_DAYS ?? 1));
 const SITE_URL = (process.env.CLIENT_URL || "https://alanbin.com").replace(/\/+$/, "");
 // تنظیمات امنیتی و پارس کردن داده‌ها
 app.use((0, cors_1.default)({
@@ -1075,6 +1076,14 @@ mongoose_1.default.connect(MONGODB_URI)
     if (!mongoose_1.default.connection.db) {
         throw new Error("DB undefined");
     }
+    try {
+        const [m, s] = await Promise.all([(0, slug_1.ensureSlugs)(Movie_1.Movie), (0, slug_1.ensureSlugs)(Series_1.Series)]);
+        if (m || s)
+            console.log(`slugs added: ${m} movies, ${s} series`);
+    }
+    catch (e) {
+        console.error("ensureSlugs failed:", e);
+    }
 })
     .catch((err) => {
     console.error("❌ Mongo connection failed:");
@@ -1957,13 +1966,15 @@ app.post("/api/admin/series/:seriesId/episodes", auth_middleware_1.default, admi
 // Public metadata for SEO — no video URLs or episodes
 app.get("/api/public/seo", async (_req, res) => {
     try {
+        // movies/series added since the last start get their slug here (the sitemap calls this hourly)
+        await Promise.all([(0, slug_1.ensureSlugs)(Movie_1.Movie), (0, slug_1.ensureSlugs)(Series_1.Series)]);
         const [movies, series] = await Promise.all([
             Movie_1.Movie.find({})
-                .select("_id title description poster year rating genre")
+                .select("_id slug title description poster year rating genre")
                 .sort({ year: -1 })
                 .lean(),
             Series_1.Series.find({})
-                .select("_id title description poster year rating genre")
+                .select("_id slug title description poster year rating genre updatedAt")
                 .sort({ year: -1 })
                 .lean(),
         ]);
@@ -1978,6 +1989,41 @@ app.get("/api/public/seo", async (_req, res) => {
         res.status(500).json({
             message: "خطا در دریافت اطلاعات عمومی آثار",
         });
+    }
+});
+// Public info for one movie/series page (Google and logged-out visitors). Never includes video URLs.
+// aliases are search typos, not real alternative titles, so they are left out
+const PUBLIC_TITLE_FIELDS = "_id slug title description poster heroImage rating genre year product";
+app.get("/api/public/movies/:key", async (req, res) => {
+    try {
+        const key = String(req.params.key).slice(0, 200);
+        const movie = await Movie_1.Movie.findOne((0, slug_1.keyQuery)(key)).select(`${PUBLIC_TITLE_FIELDS} duration`).lean();
+        if (!movie)
+            return res.status(404).json({ message: "Movie not found" });
+        res.set("Cache-Control", "public, max-age=300");
+        res.json({ movie });
+    }
+    catch (err) {
+        console.error("PUBLIC MOVIE ERROR:", err);
+        res.status(500).json({ message: "Server error" });
+    }
+});
+app.get("/api/public/series/:key", async (req, res) => {
+    try {
+        const key = String(req.params.key).slice(0, 200);
+        const series = await Series_1.Series.findOne((0, slug_1.keyQuery)(key)).select(`${PUBLIC_TITLE_FIELDS} updatedAt`).lean();
+        if (!series)
+            return res.status(404).json({ message: "Series not found" });
+        const episodes = await Episode_1.Episode.find({ seriesId: series._id })
+            .select("_id seasonNumber episodeNumber title duration")
+            .sort({ seasonNumber: 1, episodeNumber: 1 })
+            .lean();
+        res.set("Cache-Control", "public, max-age=300");
+        res.json({ series, episodes });
+    }
+    catch (err) {
+        console.error("PUBLIC SERIES ERROR:", err);
+        res.status(500).json({ message: "Server error" });
     }
 });
 //showSeries 
@@ -2705,7 +2751,7 @@ app.get("/api/auth/me", async (req, res) => {
                 isTrial: !!user.trialStartedAt &&
                     !!user.subscriptionExpireDate &&
                     new Date(user.subscriptionExpireDate).getTime() - new Date(user.trialStartedAt).getTime() <=
-                        (TRIAL_DAYS + 1) * 24 * 60 * 60 * 1000,
+                        (Math.max(TRIAL_DAYS, 7) + 1) * 24 * 60 * 60 * 1000, // 7: older trials were a week long
             }
         });
     }

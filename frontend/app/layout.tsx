@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
   title: {
     default: "الان بین | پلتفرم فیلم و سریال",
-    template: "%s | الان بین",
+    template: "%s | الان‌بین",
   },
 
   description:
@@ -62,10 +62,34 @@ bg-[#0B0F14] overflow-x-hidden`}
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: "الان بین",
-              alternateName: "AlanBin",
-              url: "https://alanbin.com/",
+              "@graph": [
+                {
+                  "@type": "WebSite",
+                  "@id": "https://alanbin.com/#website",
+                  name: "الان‌بین",
+                  alternateName: ["AlanBin", "الان بین"],
+                  url: "https://alanbin.com/",
+                  inLanguage: "fa",
+                  publisher: { "@id": "https://alanbin.com/#organization" },
+                },
+                {
+                  "@type": "Organization",
+                  "@id": "https://alanbin.com/#organization",
+                  name: "الان‌بین",
+                  alternateName: ["AlanBin", "الان بین"],
+                  url: "https://alanbin.com/",
+                  logo: "https://alanbin.com/icons/icon-512.png",
+                  description: "پلتفرم تماشای آنلاین فیلم، سریال و پخش زنده ایرانی برای ایرانیان خارج از کشور",
+                  sameAs: ["https://www.instagram.com/alanbin.tv", "https://t.me/alanbintv"],
+                  contactPoint: {
+                    "@type": "ContactPoint",
+                    contactType: "customer support",
+                    email: "support@alanbin.com",
+                    telephone: "+43-677-618-21284",
+                    availableLanguage: ["fa", "en", "de"],
+                  },
+                },
+              ],
             }),
           }}
         />

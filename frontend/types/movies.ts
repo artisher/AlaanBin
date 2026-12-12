@@ -1,5 +1,6 @@
 export interface Movie {
     _id: string;
+    slug?: string;
     title: string;
     aliases: string[];
     description: string;

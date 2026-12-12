@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { TRIAL_CTA } from "@/lib/plans";
 
 export const CtaBtns = () => {
     const router = useRouter();
@@ -36,7 +37,7 @@ export const CtaBtns = () => {
                 cursor-pointer
             "
         >
-            شروع ۷ روز رایگان
+            {TRIAL_CTA}
 
             <ArrowLeft
                 size={20}

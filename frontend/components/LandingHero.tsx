@@ -4,6 +4,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { Gift } from "lucide-react";
+import { TRIAL_CTA, TRIAL_LABEL } from "@/lib/plans";
 
 import { HeroSlider } from "@/components/HeroSlider";
 import { MovieCard } from "@/components/MovieCard";
@@ -229,7 +230,7 @@ function StaticHero({ withRow = false }: { withRow?: boolean }) {
                     <div className="max-w-2xl">
                         <span className="inline-flex items-center gap-2 rounded-md border border-[#14c78b]/25 bg-[#14c78b]/10 px-3 py-1 text-xs font-medium text-[#14c78b]">
                             <Gift size={14} />
-                            ۷ روز رایگان، بدون کارت بانکی
+                            {TRIAL_LABEL} رایگان، بدون کارت بانکی
                         </span>
                         <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
                             فیلم، سریال و
@@ -247,7 +248,7 @@ function StaticHero({ withRow = false }: { withRow?: boolean }) {
                                 data-umami-event-from="static-hero"
                                 className="inline-flex items-center justify-center rounded-xl bg-[#14C78B] px-7 py-3.5 text-sm font-bold text-black shadow-[0_8px_30px_rgba(20,199,139,0.25)] transition-transform duration-200 hover:-translate-y-0.5 md:text-base"
                             >
-                                شروع ۷ روز رایگان
+                                {TRIAL_CTA}
                             </Link>
                             <Link
                                 href="/subscription"

@@ -35,12 +35,12 @@ transition
 
             <div>
 
-                <h1 className="text-3xl font-[var(--font-outfit)] font-extrabold text-white">
+                <span className="block text-3xl font-[var(--font-outfit)] font-extrabold text-white">
                     Alan
                     <span className="text-[#14c78b]">
                         Bin
                     </span>
-                </h1>
+                </span>
 
             </div>
 

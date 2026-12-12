@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { Gift } from "lucide-react";
+import { IRAN_LIVE, iranLiveDescription, iranLiveTitle } from "@/lib/iran-live";
+import { TRIAL_CTA, TRIAL_LABEL } from "@/lib/plans";
 import LivePlayer from "@/components/LivePlayer";
 import Link from "next/link";
 import TvNav from "../../../components/TvNav";
@@ -31,6 +36,12 @@ const CHANNELS = {
     "rjtv": { title: "RJ TV", streamUrl: "/live/rjtv/index.m3u8", comingSoon: false },
     "pmc-music": { title: "PMC Music", streamUrl: "/live/pmc-music/index.m3u8", comingSoon: false },
     "avang": { title: "Avang", streamUrl: "/live/avang/index.m3u8", comingSoon: false },
+    "persiana-nostalgia": { title: "Persiana Nostalgia", streamUrl: "/live/persiana-nostalgia/index.m3u8", comingSoon: false },
+    "persiana-4kurd": { title: "Persiana 4Kurd", streamUrl: "/live/persiana-4kurd/index.m3u8", comingSoon: false },
+    "persiana-junior": { title: "Persiana Junior", streamUrl: "/live/persiana-junior/index.m3u8", comingSoon: false },
+    "persiana-family": { title: "Persiana Family", streamUrl: "/live/persiana-family/index.m3u8", comingSoon: false },
+    "persiana-comedy": { title: "Persiana Comedy", streamUrl: "/live/persiana-comedy/index.m3u8", comingSoon: false },
+    "persiana-science": { title: "Persiana Science", streamUrl: "/live/persiana-science/index.m3u8", comingSoon: false },
     nasim: { title: "شبکه نسیم", streamUrl: "/live/nasim/index.m3u8", comingSoon: false },
     "nasim-backup": { title: "شبکه نسیم (پشتیبان)", streamUrl: "/live/nasim-backup/index.m3u8", comingSoon: false },
     ifilm: { title: "شبکه آی فیلم", streamUrl: "/live/ifilm/index.m3u8", comingSoon: false },
@@ -73,6 +84,26 @@ const ACCENT: Record<string, string> = {
     "persiana-music": "#a98bf5",
     gem: "#e879a6",
 };
+
+// SEO only for the Iranian channels; foreign channels keep the site defaults on purpose.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+    const { channel } = await params;
+    const mainId = BACKUP_OF[channel] ?? channel;
+    const info = IRAN_LIVE[mainId];
+    if (!info) return {};
+    if (mainId !== channel) {
+        // backup server page: same channel, so point Google to the main page
+        return { alternates: { canonical: `/live/${mainId}` }, robots: { index: false, follow: true } };
+    }
+    const title = iranLiveTitle(info);
+    const description = iranLiveDescription(info);
+    return {
+        title,
+        description,
+        alternates: { canonical: `/live/${mainId}` },
+        openGraph: { title, description, url: `/live/${mainId}`, siteName: "الان‌بین", locale: "fa_IR", type: "website" },
+    };
+}
 
 export default async function LiveChannelPage({ params }: PageProps) {
     const { channel } = await params;
@@ -138,6 +169,8 @@ export default async function LiveChannelPage({ params }: PageProps) {
     const hasBackup = Object.hasOwn(CHANNELS, backupId);
     const isOnBackup = channel !== mainId;
     const mainTitle = CHANNELS[mainId as ChannelId].title;
+    const iranInfo = IRAN_LIVE[mainId];
+    const loggedIn = !!(await cookies()).get("token");
 
     return (
         <main dir="rtl" className="relative min-h-screen overflow-hidden bg-[#0B0F14] text-white">
@@ -217,6 +250,32 @@ export default async function LiveChannelPage({ params }: PageProps) {
                     <ZapButton id={next} label="شبکه بعدی" arrow="←" />
                     <ZapButton id={prev} label="شبکه قبلی" arrow="→" alignEnd />
                 </div>
+
+                {iranInfo && (
+                    <section className="mt-10 max-w-3xl">
+                        {!loggedIn && (
+                            <div className="mb-8 flex flex-col items-start gap-3 rounded-xl border border-[#14c78b]/25 bg-[#14c78b]/[0.06] p-5 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="flex items-center gap-2 text-sm text-white/75">
+                                    <Gift size={16} className="text-[#14c78b]" />
+                                    برای تماشای {iranInfo.name} ثبت‌نام کنید؛ {TRIAL_LABEL} رایگان، بدون کارت بانکی.
+                                </p>
+                                <Link
+                                    href="/register"
+                                    data-umami-event="trial-cta"
+                                    data-umami-event-from="live-page"
+                                    className="rounded-lg bg-[#14c78b] px-6 py-2.5 text-sm font-bold text-[#0B0F14] transition hover:bg-[#10b981]"
+                                >
+                                    {TRIAL_CTA}
+                                </Link>
+                            </div>
+                        )}
+                        <h2 className="text-lg font-bold">پخش زنده {iranInfo.name}</h2>
+                        <p className="mt-3 text-sm leading-8 text-white/55">
+                            {iranInfo.about} در الان‌بین می‌توانید {iranInfo.name} را از هر جای دنیا و بدون نیاز به ماهواره، به‌صورت زنده
+                            روی موبایل، کامپیوتر و تلویزیون تماشا کنید.
+                        </p>
+                    </section>
+                )}
             </div>
         </main>
     );

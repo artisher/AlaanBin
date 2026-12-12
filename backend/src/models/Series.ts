@@ -7,6 +7,9 @@ const seriesSchema = new mongoose.Schema(
       required: true,
     },
 
+    /** readable URL part, set by ensureSlugs() */
+    slug: { type: String, index: true },
+
     aliases: {
       type: [String],
       default: [],

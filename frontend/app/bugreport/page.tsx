@@ -155,7 +155,7 @@ export default function BugReport() {
                                     </p>
 
                                     <p className="mt-1 text-white font-semibold">
-                                        Alanbin.Support@gmail.com
+                                        support@alanbin.com
                                     </p>
                                 </div>
 

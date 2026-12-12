@@ -1,43 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, HelpCircle, ShieldCheck, CreditCard, Tv2, UserPlus } from "lucide-react";
+import type { ReactNode } from "react";
+import { ChevronDown, HelpCircle, ShieldCheck, CreditCard, Tv2, UserPlus, Gift, Euro, RefreshCw, Radio, Ban, Film, KeyRound } from "lucide-react";
+import { FAQ as FAQ_ITEMS, type FaqKey } from "@/lib/faq";
+
+const ICONS: Record<FaqKey, ReactNode> = {
+    countries: <ShieldCheck size={22} />,
+    register: <UserPlus size={22} />,
+    trial: <Gift size={22} />,
+    buy: <CreditCard size={22} />,
+    payment: <CreditCard size={22} />,
+    price: <Euro size={22} />,
+    renew: <RefreshCw size={22} />,
+    live: <Radio size={22} />,
+    devices: <Tv2 size={22} />,
+    ads: <Ban size={22} />,
+    request: <Film size={22} />,
+    password: <KeyRound size={22} />,
+};
 
 export default function FAQ() {
     const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-    const faqItems = [
-        {
-            icon: <ShieldCheck size={22} />,
-            question: "الان بین در چه کشورهایی قابل استفاده است؟",
-            answer:
-                "الان بین برای کاربران سراسر دنیا در دسترس است، اما به دلیل قرار گرفتن سرورها در اروپا، کاربران این منطقه بهترین کیفیت و سرعت پخش را تجربه خواهند کرد.",
-        },
-        {
-            icon: <UserPlus size={22} />,
-            question: "برای استفاده از سایت باید ثبت‌نام کنم؟",
-            answer:
-                "بله. برای تماشای فیلم‌ها، مدیریت اشتراک و استفاده از امکانات سایت، ایجاد حساب کاربری الزامی است. ثبت‌نام فقط چند دقیقه زمان می‌برد.",
-        },
-        {
-            icon: <CreditCard size={22} />,
-            question: "چطور اشتراک تهیه کنم؟",
-            answer:
-                "از طریق صفحه خرید اشتراک می‌توانید مستقیماً با پشتیبانی واتساپ ارتباط بگیرید تا اشتراک شما در کوتاه‌ترین زمان فعال شود.",
-        },
-        {
-            icon: <CreditCard size={22} />,
-            question: "چه روش‌های پرداختی پشتیبانی می‌شود؟",
-            answer:
-                "در حال حاضر پرداخت از طریق PayPal و کارت‌های بانکی بین‌المللی امکان‌پذیر است. پشتیبانی از ارزهای دیجیتال نیز به‌زودی اضافه خواهد شد.",
-        },
-        {
-            icon: <Tv2 size={22} />,
-            question: "آیا روی تلویزیون هوشمند هم کار می‌کند؟",
-            answer:
-                "بله. الان بین روی موبایل، تبلت، لپ‌تاپ، تلویزیون‌های هوشمند و Chromecast بدون نیاز به نصب نرم‌افزار قابل استفاده است.",
-        },
-    ];
+    const faqItems = FAQ_ITEMS.map((f) => ({ ...f, icon: ICONS[f.key] }));
 
     return (
         <section className="min-h-screen bg-[#0B0F14] py-24">

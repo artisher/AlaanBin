@@ -1,6 +1,7 @@
 
 export interface Series {
     _id: string;
+    slug?: string;
     title: string;
     aliases: string[];
     description: string;

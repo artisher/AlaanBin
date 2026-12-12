@@ -8,6 +8,7 @@ import { Eye, EyeOff, Globe, Lock, Mail, MapPin, Phone, User } from "lucide-reac
 
 import { useAuth } from "@/app/providers/AuthProvider";
 import { AuthShell, Field, SubmitButton } from "@/components/AuthShell";
+import { TRIAL_LABEL } from "@/lib/plans";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[0-9]{8,15}$/;
@@ -80,7 +81,7 @@ export const RegisterComponent = () => {
             const trialDays = Number(data.trialDays) || 0;
             toast.success(
                 trialDays > 0
-                    ? `خوش آمدید! ${trialDays.toLocaleString("fa-IR")} روز اشتراک رایگان برای شما فعال شد.`
+                    ? `خوش آمدید! ${trialDays === 1 ? "۲۴ ساعت" : `${trialDays.toLocaleString("fa-IR")} روز`} اشتراک رایگان برای شما فعال شد.`
                     : "حساب کاربری با موفقیت ساخته شد.",
                 { duration: 6000 }
             );
@@ -101,7 +102,7 @@ export const RegisterComponent = () => {
             wide
             tag="SIGN UP"
             title="ساخت حساب کاربری"
-            subtitle="ثبت‌نام کن و ۷ روز رایگان تماشا کن؛ بدون کارت بانکی و بدون پرداخت."
+            subtitle={`ثبت‌نام کن و ${TRIAL_LABEL} رایگان تماشا کن؛ بدون کارت بانکی و بدون پرداخت.`}
             footer={
                 <>
                     قبلاً ثبت‌نام کرده‌اید؟{" "}

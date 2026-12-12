@@ -118,7 +118,7 @@ export const Footer = () => {
               ایمیل
               <br />
               <span className="text-white">
-                Alanbin.Support@gmail.com
+                support@alanbin.com
               </span>
             </p>
 
@@ -127,7 +127,7 @@ export const Footer = () => {
                 Instagram
               </Link>
 
-              <Link href="#" className="hover:text-[#10B981] transition">
+              <Link href="https://t.me/alanbintv" className="hover:text-[#10B981] transition">
                 Telegram
               </Link>
               <Link href="https://wa.me/4367761821284" className="hover:text-[#10B981] transition">

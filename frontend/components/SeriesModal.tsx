@@ -2,6 +2,7 @@
 
 import type { Series } from "@/types/Series";
 import { DetailModal } from "./DetailModal";
+import { seriesHref } from "@/lib/seo";
 
 type SeriesModalProps = {
     series: Series | null;
@@ -23,7 +24,7 @@ export const SeriesModal = ({ series, isOpen, onClose, favoriteHandler, isFavori
             rating={series.rating}
             genre={series.genre}
             description={series.description}
-            watchHref={`/series/${series._id}`}
+            watchHref={seriesHref(series)}
             watchLabel="تماشای سریال"
             isFavorite={isFavorite}
             onFavorite={favoriteHandler ? () => favoriteHandler(series._id) : undefined}

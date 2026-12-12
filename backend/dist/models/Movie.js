@@ -7,6 +7,8 @@ exports.Movie = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
 const movieSchema = new mongoose_1.default.Schema({
     title: { type: String, required: true },
+    /** readable URL part, set by ensureSlugs() */
+    slug: { type: String, index: true },
     aliases: {
         type: [String],
         default: []

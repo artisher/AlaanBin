@@ -2,6 +2,7 @@
 
 import type { Movie } from "@/types/movies";
 import { DetailModal } from "./DetailModal";
+import { movieHref } from "@/lib/seo";
 
 type MovieModalProps = {
     movie: Movie | null;
@@ -24,7 +25,7 @@ export const MovieModal = ({ movie, isOpen, onClose, favoriteHandler, isFavorite
             duration={movie.duration}
             genre={movie.genre}
             description={movie.description}
-            watchHref={`/movies/${movie._id}`}
+            watchHref={movieHref(movie)}
             watchLabel="مشاهده فیلم"
             isFavorite={isFavorite}
             onFavorite={favoriteHandler ? () => favoriteHandler(movie._id) : undefined}

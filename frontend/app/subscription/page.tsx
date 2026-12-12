@@ -5,7 +5,8 @@ import { Check, Crown, Gift, MessageCircle, Smartphone, Tv } from "lucide-react"
 import TvNav from "@/components/TvNav";
 import {
     WHATSAPP_DISPLAY,
-    TRIAL_DAYS,
+    TRIAL_LABEL,
+    TRIAL_CTA,
     plans,
     fa,
     perMonth,
@@ -77,7 +78,7 @@ export default async function SubscriptionPage() {
                             <div>
                                 <p className="font-semibold">اول رایگان امتحان کنید</p>
                                 <p className="mt-1 text-sm text-white/55">
-                                    با ثبت‌نام، {fa(TRIAL_DAYS)} روز اشتراک کامل رایگان فعال می‌شود؛ بدون کارت بانکی و بدون پرداخت.
+                                    با ثبت‌نام، {TRIAL_LABEL} اشتراک کامل رایگان فعال می‌شود؛ بدون کارت بانکی و بدون پرداخت.
                                 </p>
                             </div>
                         </div>
@@ -88,7 +89,7 @@ export default async function SubscriptionPage() {
                             data-umami-event-from="subscription"
                             className="tv-focus inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-[#14c78b] px-6 text-sm font-bold text-[#0B0F14] transition-transform duration-200 hover:scale-[1.03]"
                         >
-                            شروع {fa(TRIAL_DAYS)} روز رایگان
+                            {TRIAL_CTA}
                         </Link>
                     </div>
                 )}

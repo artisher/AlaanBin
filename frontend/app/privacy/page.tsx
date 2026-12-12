@@ -126,7 +126,7 @@ export default function PrivacyPage() {
                     <div className="mt-8">
 
                         <span className="text-[#14c78b] font-bold text-lg">
-                            Alanbin.Support@gmail.com
+                            support@alanbin.com
                         </span>
 
                     </div>

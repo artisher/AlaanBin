@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import type { Series } from "@/types/Series";
 import { SeriesCard } from "./SeriesCard";
+import { seriesHref } from "@/lib/seo";
 
 export const ShowSeries = () => {
     const router = useRouter();
@@ -73,7 +74,7 @@ export const ShowSeries = () => {
                             key={item._id}
                             series={item}
                             onClick={() =>
-                                router.push(`/series/${item._id}`)
+                                router.push(seriesHref(item))
                             }
                         />
                     ))}

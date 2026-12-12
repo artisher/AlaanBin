@@ -3,7 +3,10 @@
 export const WHATSAPP_NUMBER = "4367761821284";
 export const WHATSAPP_DISPLAY = "+43 677 618 21284";
 export const MONTHLY_PRICE = 5;
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS: number = 1; // keep in step with TRIAL_DAYS in backend/.env
+/** "۲۴ ساعت" for a one-day trial, otherwise "N روز" */
+export const TRIAL_LABEL = TRIAL_DAYS === 1 ? "۲۴ ساعت" : `${TRIAL_DAYS.toLocaleString("fa-IR")} روز`;
+export const TRIAL_CTA = `امتحان ${TRIAL_LABEL} رایگان`;
 
 export type Plan = {
     id: string;

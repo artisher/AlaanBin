@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import MoviesPage from "./MoviesPage";
+import CatalogIndex from "@/components/CatalogIndex";
+import { getCatalog } from "@/lib/seo";
+
+export const revalidate = 600;
 
 export const metadata: Metadata = {
-    title: "فیلم‌ها",
-    description: "فیلم‌ها را در پلتفرم الان بین کشف و دنبال کنید.",
+    title: "تماشای آنلاین فیلم ایرانی | آرشیو فیلم‌ها",
+    description: "آرشیو فیلم‌های ایرانی و خارجی برای تماشای آنلاین در خارج از کشور؛ با کیفیت بالا و بدون تبلیغات در الان‌بین.",
     alternates: {
         canonical: "/movies",
     },
 };
 
-export default function Page() {
+export default async function Page() {
+    const { movies } = await getCatalog();
     return (
+        <>
         <Suspense
             fallback={
                 <main
@@ -22,5 +28,7 @@ export default function Page() {
         >
             <MoviesPage />
         </Suspense>
+        <CatalogIndex kind="movie" items={movies} />
+        </>
     );
 }

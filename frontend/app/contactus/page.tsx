@@ -266,7 +266,7 @@ export default function ContactUs() {
                                         </h3>
 
                                         <p className="text-gray-400 mt-2">
-                                            Alanbin.Support@gmail.com
+                                            support@alanbin.com
                                         </p>
 
                                     </div>

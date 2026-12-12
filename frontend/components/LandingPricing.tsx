@@ -3,7 +3,7 @@ import { ArrowLeft, Ban, CalendarCheck, Gift, MonitorSmartphone, Sparkles } from
 
 import {
     MONTHLY_PRICE,
-    TRIAL_DAYS,
+    TRIAL_LABEL,
     discountPercent,
     durationLabel,
     fa,
@@ -143,7 +143,7 @@ export function LandingPricing() {
                 <div className="mt-8 flex flex-col items-center justify-center gap-2 text-center text-sm text-white/55 sm:flex-row sm:gap-3">
                     <span className="flex items-center gap-2">
                         <Gift size={16} className="text-[#14c78b]" />
-                        اول {fa(TRIAL_DAYS)} روز رایگان امتحان کنید؛ بدون کارت بانکی.
+                        اول {TRIAL_LABEL} رایگان امتحان کنید؛ بدون کارت بانکی.
                     </span>
                     <Link
                         href="/register"

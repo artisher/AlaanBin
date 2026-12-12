@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Lock, Play, RotateCw, Star, TriangleAlert, Tv } from "lucide-react";
 
 import type { Episode, Series } from "@/types/Series";
@@ -14,10 +13,8 @@ const fa = (n: number) => n.toLocaleString("fa-IR");
 const cleanTitle = (ep: Episode) =>
     ep.title && !ep.title.trim().match(/^(قسمت|episode)\s*\d+$/i) ? ep.title : "";
 
-export default function SeriesClient() {
+export default function SeriesClient({ id }: { id: string }) {
     useTvNavigation();
-    const params = useParams();
-    const id = String(params.id);
     const playerRef = useRef<HTMLDivElement>(null);
 
     const [series, setSeries] = useState<Series | null>(null);
