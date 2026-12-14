@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Tv, Trophy, Globe, Music, Clapperboard, LayoutGrid, Server, Baby, type LucideIcon } from "lucide-react";
 import { useTvNavigation } from "../../components/useTvNavigation";
+import { useAuth } from "../providers/AuthProvider";
 
 type Channel = {
     id: string;
@@ -75,6 +76,9 @@ const CATEGORIES: { id: string; label: string; icon: LucideIcon; accent: string 
 
 const ACCENT: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.accent]));
 
+/* Shown only to paying subscribers; hidden from visitors, expired users and free-trial users */
+const SUBSCRIBER_ONLY = new Set(["rjtv", "pmc-music", "euronews", "fifa", "redbull-tv"]);
+
 /* Main channels (without backups) — used for numbering and counts */
 const MAIN_CHANNELS = CHANNELS.filter((c) => c.category !== "backup");
 const mainIdOf = (id: string) => id.replace(/-backup$/, "");
@@ -85,18 +89,34 @@ const fa = (n: number) => n.toLocaleString("fa-IR");
 export default function LivePage() {
     useTvNavigation();
     const [active, setActive] = useState("all");
+    const { user, loading } = useAuth();
+    const isTrial = !loading && !!user?.hasActiveSubscription && !!user?.isTrial;
+    const isSubscriber = !loading && !!user?.hasActiveSubscription && !user?.isTrial;
+
+    const isHidden = (c: Channel) => !isSubscriber && SUBSCRIBER_ONLY.has(mainIdOf(c.id));
+    const visibleChannels = useMemo(() => CHANNELS.filter((c) => !isHidden(c)), [isSubscriber]);
+    const hiddenChannels = useMemo(() => CHANNELS.filter(isHidden), [isSubscriber]);
+
+    const inCategory = (ch: Channel, cat: string) => ch.category === cat || !!ch.extra?.includes(cat);
 
     const counts = useMemo(() => {
-        const map: Record<string, number> = { all: MAIN_CHANNELS.length };
-        for (const c of CHANNELS) for (const cat of [c.category, ...(c.extra ?? [])]) map[cat] = (map[cat] ?? 0) + 1;
+        const map: Record<string, number> = {
+            all: visibleChannels.filter((c) => c.category !== "backup").length,
+        };
+        for (const c of visibleChannels) for (const cat of [c.category, ...(c.extra ?? [])]) map[cat] = (map[cat] ?? 0) + 1;
         return map;
-    }, []);
+    }, [visibleChannels]);
 
-    const liveCount = MAIN_CHANNELS.filter((c) => !c.comingSoon).length;
+    const liveCount = visibleChannels.filter((c) => c.category !== "backup" && !c.comingSoon).length;
+    const hiddenMainCount = hiddenChannels.filter((c) => c.category !== "backup").length;
 
     const sections = CATEGORIES.filter((c) => c.id !== "all" && (active === "all" || c.id === active))
-        .map((c) => ({ ...c, channels: CHANNELS.filter((ch) => ch.category === c.id || ch.extra?.includes(c.id)) }))
-        .filter((s) => s.channels.length > 0);
+        .map((c) => ({
+            ...c,
+            channels: visibleChannels.filter((ch) => inCategory(ch, c.id)),
+            hidden: hiddenChannels.filter((ch) => inCategory(ch, c.id)).length,
+        }))
+        .filter((s) => s.channels.length > 0 || s.hidden > 0);
 
     return (
         <main dir="rtl" className="relative min-h-screen overflow-hidden bg-[#0B0F14] text-white">
@@ -182,6 +202,17 @@ export default function LivePage() {
                                     <span className="h-px flex-1 bg-gradient-to-l from-white/[0.08] to-transparent" />
                                 </div>
 
+                                {section.hidden > 0 && (
+                                    <p className="-mt-2 mb-4 text-xs text-white/45">
+                                        {isTrial
+                                            ? `${fa(section.hidden)} شبکه دیگر در این دسته چون در دوره تست رایگان هستید نمایش داده نمی‌شود و بعد از خرید اشتراک فعال می‌شود.`
+                                            : `${fa(section.hidden)} شبکه دیگر در این دسته بعد از فعال شدن اشتراک نمایش داده می‌شود.`}{" "}
+                                        <Link href="/subscription" className="font-medium text-[#14c78b] hover:underline">
+                                            خرید اشتراک
+                                        </Link>
+                                    </p>
+                                )}
+
                                 {section.id === "backup" && (
                                     <p className="-mt-2 mb-4 text-xs text-white/35">
                                         اگر پخش اصلی قطع بود یا کند بود، از این سرورها استفاده کنید.
@@ -197,6 +228,28 @@ export default function LivePage() {
                         );
                     })}
                 </div>
+
+                {!loading && !isSubscriber && hiddenMainCount > 0 && (
+                    <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#14c78b]/25 bg-[#14c78b]/[0.06] p-5 md:p-6">
+                        <div>
+                            <h2 className="text-base font-semibold md:text-lg">
+                                {isTrial ? "شما در دوره تست رایگان هستید" : "شبکه‌های بیشتر با اشتراک"}
+                            </h2>
+                            <p className="mt-1 text-sm text-white/55">
+                                {isTrial
+                                    ? `چون در دوره تست رایگان هستید، ${fa(hiddenMainCount)} شبکه در این صفحه نمایش داده نمی‌شود. بعد از خرید اشتراک به همه ${fa(MAIN_CHANNELS.length)} شبکه پخش زنده دسترسی دارید.`
+                                    : `بعد از فعال شدن اشتراک، به همه ${fa(MAIN_CHANNELS.length)} شبکه پخش زنده دسترسی دارید؛ از جمله ${fa(hiddenMainCount)} شبکه که الان در این صفحه نمایش داده نمی‌شود.`}
+                            </p>
+                        </div>
+                        <Link
+                            href="/subscription"
+                            data-tv-focus
+                            className="tv-focus shrink-0 rounded-md bg-[#14c78b] px-5 py-2.5 text-sm font-semibold text-[#0B0F14]"
+                        >
+                            خرید اشتراک
+                        </Link>
+                    </div>
+                )}
             </div>
         </main>
     );

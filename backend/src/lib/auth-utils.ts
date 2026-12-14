@@ -19,6 +19,7 @@ type AuthUser = {
     role?: string | null;
     tokenVersion?: number | null;
     subscriptionExpireDate?: Date | string | null;
+    trialStartedAt?: Date | string | null;
 };
 
 /** Admins never need a subscription; everyone else needs a future expiry date. */
@@ -27,6 +28,17 @@ export const hasActiveSubscription = (user: AuthUser | null | undefined) => {
     if (user.role === "admin") return true;
     if (!user.subscriptionExpireDate) return false;
     return new Date(user.subscriptionExpireDate) > new Date();
+};
+
+/** True while the user's current access comes only from the free trial (admins never count). */
+export const isOnTrial = (user: AuthUser | null | undefined) => {
+    if (!user || user.role === "admin") return false;
+    if (!user.trialStartedAt || !user.subscriptionExpireDate) return false;
+    const trialDays = Math.max(0, Number(process.env.TRIAL_DAYS ?? 1));
+    const span =
+        new Date(user.subscriptionExpireDate).getTime() - new Date(user.trialStartedAt).getTime();
+    // 7: older trials were a week long
+    return span <= (Math.max(trialDays, 7) + 1) * 24 * 60 * 60 * 1000;
 };
 
 /** A token is only valid while its version matches the user's (bumped on password change). */

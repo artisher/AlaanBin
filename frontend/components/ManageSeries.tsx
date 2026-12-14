@@ -122,7 +122,8 @@ export const ManageSeries = ({
             });
 
             toast.success(
-                `${filename} با موفقیت اضافه شد`
+                data.message ||
+                    `${filename} با موفقیت اضافه شد`
             );
         } catch (error: any) {
             console.error(

@@ -44,6 +44,7 @@ const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const cors_1 = __importDefault(require("cors"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const stream_middleware_1 = __importStar(require("./middleware/stream.middleware"));
+const paid_middleware_1 = __importDefault(require("./middleware/paid.middleware"));
 const Movie_1 = require("./models/Movie");
 const Series_1 = require("./models/Series");
 const Episode_1 = require("./models/Episode");
@@ -81,6 +82,16 @@ const app = (0, express_1.default)();
 const PORT = process.env.PORT || 5000;
 const isProduction = process.env.APP_ENV === "production";
 const execFileAsync = (0, util_1.promisify)(child_process_1.execFile);
+// MKV -> MP4 episode conversions run one at a time in the background,
+// so the admin panel never waits minutes for a response and repeated
+// clicks don't start several ffmpeg processes on the storage box.
+const episodeConversions = new Map();
+let conversionChain = Promise.resolve();
+function enqueueConversion(task) {
+    const run = conversionChain.then(task, task);
+    conversionChain = run.catch(() => { });
+    return run;
+}
 // behind nginx: take the client IP from the X-Forwarded-For header nginx adds (needed for rate limits)
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
@@ -132,11 +143,18 @@ app.use(["/api/live/tv1", "/api/live/tv3", "/api/live/varzesh", "/api/live/irinn
 app.get("/api/live/access", stream_middleware_1.default, (_req, res) => {
     res.status(204).end();
 });
+// paid-only channels (RJ TV, PMC Music, Euronews, FIFA+, Red Bull TV): no free-trial access
+app.get("/api/live/access-paid", stream_middleware_1.default, (_req, res) => {
+    if ((0, auth_utils_1.isOnTrial)(res.locals.streamUser)) {
+        return res.status(403).json({ success: false, code: "TRIAL_NOT_ALLOWED" });
+    }
+    res.status(204).end();
+});
 app.use("/api/admin/monitoring", monitoring_routes_1.default);
-app.use("/api/live/fifa", fifa_routes_1.default);
-app.use("/api/live/euronews", euronews_routes_1.default);
+app.use("/api/live/fifa", paid_middleware_1.default, fifa_routes_1.default);
+app.use("/api/live/euronews", paid_middleware_1.default, euronews_routes_1.default);
 app.use("/api/live/persiana-music", persiana_music_routes_1.default);
-app.use("/api/live/redbull-tv", redbull_tv_routes_1.default);
+app.use("/api/live/redbull-tv", paid_middleware_1.default, redbull_tv_routes_1.default);
 app.use("/api/live/fars", fars_routes_1.default);
 app.use("/api/live/super-tennis", super_tennis_routes_1.default);
 app.use("/api/live/gem", gem_routes_1.default);
@@ -2173,66 +2191,12 @@ app.post("/api/admin/series/:seriesId/episodes/import", auth_middleware_1.defaul
             .extname(actualFilename)
             .toLowerCase();
         const baseName = path_1.default.basename(actualFilename, path_1.default.extname(actualFilename));
-        let finalFilename = "";
-        /*
-         * اگر MP4 است
-         */
-        if (actualExtension === ".mp4") {
-            finalFilename = actualFilename;
-        }
-        /*
-         * اگر MKV است
-         */
-        else if (actualExtension === ".mkv") {
-            const mp4Filename = files.find((file) => path_1.default.extname(file).toLowerCase() === ".mp4" &&
-                path_1.default
-                    .basename(file, path_1.default.extname(file))
-                    .toLowerCase() === baseName.toLowerCase());
-            /*
-             * MP4 از قبل وجود دارد
-             */
-            if (mp4Filename) {
-                console.log("✅ Existing episode MP4 found:", mp4Filename);
-                finalFilename = mp4Filename;
-            }
-            /*
-             * MP4 وجود ندارد → تبدیل
-             */
-            else {
-                const outputFilename = `${baseName}.mp4`;
-                const inputPath = path_1.default.join(folderPath, actualFilename);
-                const outputPath = path_1.default.join(folderPath, outputFilename);
-                console.log("🎬 Converting episode MKV:", actualFilename);
-                await execFileAsync("ffmpeg", [
-                    "-i",
-                    inputPath,
-                    "-map",
-                    "0:v:0",
-                    "-map",
-                    "0:a:0?",
-                    "-c:v",
-                    "copy",
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "192k",
-                    "-movflags",
-                    "+faststart",
-                    "-y",
-                    outputPath,
-                ]);
-                console.log("✅ Episode conversion finished:", outputFilename);
-                finalFilename = outputFilename;
-            }
-        }
-        /*
-         * بررسی تکراری نبودن Episode
-         */
-        const existingEpisode = await Episode_1.Episode.findOne({
+        const episodeQuery = {
             seriesId,
             seasonNumber: parsed.seasonNumber,
             episodeNumber: parsed.episodeNumber,
-        });
+        };
+        const existingEpisode = await Episode_1.Episode.findOne(episodeQuery);
         if (existingEpisode) {
             return res.status(409).json({
                 success: false,
@@ -2240,19 +2204,86 @@ app.post("/api/admin/series/:seriesId/episodes/import", auth_middleware_1.defaul
                 episode: existingEpisode,
             });
         }
-        const videoUrl = `/series-videos/${encodeURIComponent(seriesName)}/${encodeURIComponent(finalFilename)}`;
-        const episode = new Episode_1.Episode({
-            seriesId,
-            seasonNumber: parsed.seasonNumber,
-            episodeNumber: parsed.episodeNumber,
-            title: parsed.title,
-            videoUrl,
-        });
-        const savedEpisode = await episode.save();
-        res.status(201).json({
+        const saveEpisode = async (finalFilename) => {
+            const duplicate = await Episode_1.Episode.findOne(episodeQuery);
+            if (duplicate)
+                return duplicate;
+            const videoUrl = `/series-videos/${encodeURIComponent(seriesName)}/${encodeURIComponent(finalFilename)}`;
+            return new Episode_1.Episode({
+                ...episodeQuery,
+                title: parsed.title,
+                videoUrl,
+            }).save();
+        };
+        let readyFilename = "";
+        if (actualExtension === ".mp4") {
+            readyFilename = actualFilename;
+        }
+        else if (actualExtension === ".mkv") {
+            const mp4Filename = files.find((file) => path_1.default.extname(file).toLowerCase() === ".mp4" &&
+                path_1.default
+                    .basename(file, path_1.default.extname(file))
+                    .toLowerCase() === baseName.toLowerCase());
+            if (mp4Filename) {
+                console.log("✅ Existing episode MP4 found:", mp4Filename);
+                readyFilename = mp4Filename;
+            }
+        }
+        if (readyFilename) {
+            const savedEpisode = await saveEpisode(readyFilename);
+            return res.status(201).json({
+                success: true,
+                message: "قسمت با موفقیت اضافه شد",
+                episode: savedEpisode,
+            });
+        }
+        if (actualExtension !== ".mkv") {
+            return res.status(400).json({
+                success: false,
+                message: "فقط فایل‌های MP4 و MKV پشتیبانی می‌شوند",
+            });
+        }
+        const outputFilename = `${baseName}.mp4`;
+        const inputPath = path_1.default.join(folderPath, actualFilename);
+        const outputPath = path_1.default.join(folderPath, outputFilename);
+        const tempPath = path_1.default.join(folderPath, `.${outputFilename}.converting`);
+        if (!episodeConversions.has(outputPath)) {
+            const job = enqueueConversion(async () => {
+                console.log("🎬 Converting episode MKV:", actualFilename);
+                try {
+                    await execFileAsync("ffmpeg", [
+                        "-nostdin",
+                        "-loglevel", "error",
+                        "-i", inputPath,
+                        "-map", "0:v:0",
+                        "-map", "0:a:0?",
+                        "-c:v", "copy",
+                        "-c:a", "aac",
+                        "-b:a", "192k",
+                        "-movflags", "+faststart",
+                        "-f", "mp4",
+                        "-y", tempPath,
+                    ], { maxBuffer: 10 * 1024 * 1024 });
+                    await fs_1.default.promises.rename(tempPath, outputPath);
+                    await saveEpisode(outputFilename);
+                    console.log("✅ Episode converted and added:", `${seriesName}/${outputFilename}`);
+                }
+                catch (err) {
+                    console.error("EPISODE CONVERSION ERROR:", `${seriesName}/${actualFilename}`, err);
+                    await fs_1.default.promises
+                        .rm(tempPath, { force: true })
+                        .catch(() => { });
+                }
+                finally {
+                    episodeConversions.delete(outputPath);
+                }
+            });
+            episodeConversions.set(outputPath, job);
+        }
+        return res.status(202).json({
             success: true,
-            message: "قسمت با موفقیت اضافه شد",
-            episode: savedEpisode,
+            queued: true,
+            message: `${filename} در صف تبدیل قرار گرفت؛ بعد از تبدیل خودکار اضافه می‌شود (${episodeConversions.size} فایل در صف)`,
         });
     }
     catch (err) {

@@ -7,10 +7,13 @@ import Hls from "hls.js";
 type LivePlayerProps = {
     streamUrl: string;
     sessionType?: "tv1" | "tv2" | "varzesh" | "tv3" | "irinn";
+    /** paying subscribers only — free-trial users are refused */
+    paidOnly?: boolean;
 };
 type PlayerError =
     | "AUTH_REQUIRED"
     | "SUBSCRIPTION_REQUIRED"
+    | "TRIAL_NOT_ALLOWED"
     | "PLAYBACK_ERROR";
 
 
@@ -18,6 +21,7 @@ type PlayerError =
 export default function LivePlayer({
     streamUrl,
     sessionType,
+    paidOnly,
 }: LivePlayerProps) {
 
     const videoRef =
@@ -51,9 +55,12 @@ export default function LivePlayer({
 
         const checkAccess = async (): Promise<PlayerError | null> => {
             try {
-                const r = await fetch("/api/live/access", { credentials: "include", cache: "no-store" });
+                const r = await fetch(paidOnly ? "/api/live/access-paid" : "/api/live/access", { credentials: "include", cache: "no-store" });
                 if (r.status === 401) return "AUTH_REQUIRED";
-                if (r.status === 403) return "SUBSCRIPTION_REQUIRED";
+                if (r.status === 403) {
+                    const body = await r.json().catch(() => ({}));
+                    return body?.code === "TRIAL_NOT_ALLOWED" ? "TRIAL_NOT_ALLOWED" : "SUBSCRIPTION_REQUIRED";
+                }
                 return null;
             } catch {
                 return null;
@@ -431,6 +438,8 @@ export default function LivePlayer({
                         <h2 className="mb-3 text-xl font-bold text-white">
                             {playerError === "AUTH_REQUIRED"
                                 ? "برای تماشای پخش زنده وارد حساب شوید"
+                                : playerError === "TRIAL_NOT_ALLOWED"
+                                    ? "این شبکه در دوره تست رایگان در دسترس نیست"
                                 : playerError === "SUBSCRIPTION_REQUIRED"
                                     ? "اشتراک فعال ندارید"
                                     : "مشکلی در پخش شبکه به وجود آمده است"}
@@ -439,12 +448,14 @@ export default function LivePlayer({
                         <p className="mb-5 text-sm leading-7 text-gray-400">
                             {playerError === "AUTH_REQUIRED"
                                 ? "برای تماشای این شبکه ابتدا وارد حساب کاربری خود شوید."
+                                : playerError === "TRIAL_NOT_ALLOWED"
+                                    ? "چون در دوره تست رایگان هستید، این شبکه برای شما فعال نیست. بعد از خرید اشتراک می‌توانید آن را تماشا کنید."
                                 : playerError === "SUBSCRIPTION_REQUIRED"
                                     ? "برای تماشای شبکه‌های زنده، ابتدا اشتراک AlanBin تهیه کنید."
                                     : "لطفاً چند لحظه دیگر دوباره تلاش کنید."}
                         </p>
 
-                        {playerError === "SUBSCRIPTION_REQUIRED" && (
+                        {(playerError === "SUBSCRIPTION_REQUIRED" || playerError === "TRIAL_NOT_ALLOWED") && (
                             <a
                                 href="/subscription"
                                 className="inline-flex rounded-lg bg-[#14c78b] px-6 py-3 font-bold text-[#0B0F14] transition hover:bg-[#10b981]"

@@ -32,6 +32,7 @@ const checkStreamAccess = async (req: Request, res: Response, next: NextFunction
             return res.status(403).json({ success: false, code: "SUBSCRIPTION_REQUIRED" });
         }
 
+        res.locals.streamUser = user;
         next();
     } catch {
         return res.status(401).json({ success: false, code: "INVALID_TOKEN" });

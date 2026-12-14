@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import cors from 'cors';
 import mongoose from 'mongoose';
 import checkStreamAccess, { signStreamToken } from "./middleware/stream.middleware";
+import blockTrialUsers from "./middleware/paid.middleware";
 import { Movie } from './models/Movie';
 import { Series } from "./models/Series";
 import { Episode } from "./models/Episode";
@@ -37,7 +38,7 @@ import projectLeonLiveRoutes from "./live/international/project-leon.routes";
 import voaLiveRoutes from "./live/international/voa.routes";
 import iranInternationalLiveRoutes from "./live/international/iran-international.routes";
 import rateLimit from "express-rate-limit";
-import {
+import { isOnTrial,
     clearAuthCookie,
     emailQuery,
     EMAIL_RE,
@@ -53,6 +54,17 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const isProduction = process.env.APP_ENV === "production";
 const execFileAsync = promisify(execFile);
+
+// MKV -> MP4 episode conversions run one at a time in the background,
+// so the admin panel never waits minutes for a response and repeated
+// clicks don't start several ffmpeg processes on the storage box.
+const episodeConversions = new Map<string, Promise<void>>();
+let conversionChain: Promise<void> = Promise.resolve();
+function enqueueConversion(task: () => Promise<void>): Promise<void> {
+    const run = conversionChain.then(task, task);
+    conversionChain = run.catch(() => {});
+    return run;
+}
 
 // behind nginx: take the client IP from the X-Forwarded-For header nginx adds (needed for rate limits)
 app.set("trust proxy", 1);
@@ -111,15 +123,22 @@ app.use(["/api/live/tv1", "/api/live/tv3", "/api/live/varzesh", "/api/live/irinn
 app.get("/api/live/access", checkStreamAccess, (_req, res) => {
     res.status(204).end();
 });
+// paid-only channels (RJ TV, PMC Music, Euronews, FIFA+, Red Bull TV): no free-trial access
+app.get("/api/live/access-paid", checkStreamAccess, (_req, res) => {
+    if (isOnTrial(res.locals.streamUser)) {
+        return res.status(403).json({ success: false, code: "TRIAL_NOT_ALLOWED" });
+    }
+    res.status(204).end();
+});
 app.use(
     "/api/admin/monitoring",
     monitoringRoutes
 );
 
-app.use("/api/live/fifa", fifaLiveRoutes);
-app.use("/api/live/euronews", euronewsLiveRoutes);
+app.use("/api/live/fifa", blockTrialUsers, fifaLiveRoutes);
+app.use("/api/live/euronews", blockTrialUsers, euronewsLiveRoutes);
 app.use("/api/live/persiana-music", persianaMusicLiveRoutes);
-app.use("/api/live/redbull-tv", redBullTvLiveRoutes);
+app.use("/api/live/redbull-tv", blockTrialUsers, redBullTvLiveRoutes);
 app.use("/api/live/fars", farsLiveRoutes);
 app.use("/api/live/super-tennis", superTennisLiveRoutes);
 app.use("/api/live/gem", gemLiveRoutes);
@@ -3597,103 +3616,13 @@ app.post(
                 path.extname(actualFilename)
             );
 
-            let finalFilename = "";
-
-            /*
-             * اگر MP4 است
-             */
-            if (actualExtension === ".mp4") {
-                finalFilename = actualFilename;
-            }
-
-            /*
-             * اگر MKV است
-             */
-            else if (actualExtension === ".mkv") {
-                const mp4Filename = files.find(
-                    (file) =>
-                        path.extname(file).toLowerCase() === ".mp4" &&
-                        path
-                            .basename(file, path.extname(file))
-                            .toLowerCase() === baseName.toLowerCase()
-                );
-
-                /*
-                 * MP4 از قبل وجود دارد
-                 */
-                if (mp4Filename) {
-                    console.log(
-                        "✅ Existing episode MP4 found:",
-                        mp4Filename
-                    );
-
-                    finalFilename = mp4Filename;
-                }
-
-                /*
-                 * MP4 وجود ندارد → تبدیل
-                 */
-                else {
-                    const outputFilename = `${baseName}.mp4`;
-
-                    const inputPath = path.join(
-                        folderPath,
-                        actualFilename
-                    );
-
-                    const outputPath = path.join(
-                        folderPath,
-                        outputFilename
-                    );
-
-                    console.log(
-                        "🎬 Converting episode MKV:",
-                        actualFilename
-                    );
-
-                    await execFileAsync("ffmpeg", [
-                        "-i",
-                        inputPath,
-
-                        "-map",
-                        "0:v:0",
-
-                        "-map",
-                        "0:a:0?",
-
-                        "-c:v",
-                        "copy",
-
-                        "-c:a",
-                        "aac",
-
-                        "-b:a",
-                        "192k",
-
-                        "-movflags",
-                        "+faststart",
-
-                        "-y",
-                        outputPath,
-                    ]);
-
-                    console.log(
-                        "✅ Episode conversion finished:",
-                        outputFilename
-                    );
-
-                    finalFilename = outputFilename;
-                }
-            }
-
-            /*
-             * بررسی تکراری نبودن Episode
-             */
-            const existingEpisode = await Episode.findOne({
+            const episodeQuery = {
                 seriesId,
                 seasonNumber: parsed.seasonNumber,
                 episodeNumber: parsed.episodeNumber,
-            });
+            };
+
+            const existingEpisode = await Episode.findOne(episodeQuery);
 
             if (existingEpisode) {
                 return res.status(409).json({
@@ -3703,23 +3632,116 @@ app.post(
                 });
             }
 
-            const videoUrl =
-                `/series-videos/${encodeURIComponent(seriesName)}/${encodeURIComponent(finalFilename)}`;
+            const saveEpisode = async (finalFilename: string) => {
+                const duplicate = await Episode.findOne(episodeQuery);
+                if (duplicate) return duplicate;
 
-            const episode = new Episode({
-                seriesId,
-                seasonNumber: parsed.seasonNumber,
-                episodeNumber: parsed.episodeNumber,
-                title: parsed.title,
-                videoUrl,
-            });
+                const videoUrl =
+                    `/series-videos/${encodeURIComponent(seriesName)}/${encodeURIComponent(finalFilename)}`;
 
-            const savedEpisode = await episode.save();
+                return new Episode({
+                    ...episodeQuery,
+                    title: parsed.title,
+                    videoUrl,
+                }).save();
+            };
 
-            res.status(201).json({
+            let readyFilename = "";
+
+            if (actualExtension === ".mp4") {
+                readyFilename = actualFilename;
+            } else if (actualExtension === ".mkv") {
+                const mp4Filename = files.find(
+                    (file) =>
+                        path.extname(file).toLowerCase() === ".mp4" &&
+                        path
+                            .basename(file, path.extname(file))
+                            .toLowerCase() === baseName.toLowerCase()
+                );
+
+                if (mp4Filename) {
+                    console.log("✅ Existing episode MP4 found:", mp4Filename);
+                    readyFilename = mp4Filename;
+                }
+            }
+
+            if (readyFilename) {
+                const savedEpisode = await saveEpisode(readyFilename);
+
+                return res.status(201).json({
+                    success: true,
+                    message: "قسمت با موفقیت اضافه شد",
+                    episode: savedEpisode,
+                });
+            }
+
+            if (actualExtension !== ".mkv") {
+                return res.status(400).json({
+                    success: false,
+                    message: "فقط فایل‌های MP4 و MKV پشتیبانی می‌شوند",
+                });
+            }
+
+            const outputFilename = `${baseName}.mp4`;
+            const inputPath = path.join(folderPath, actualFilename);
+            const outputPath = path.join(folderPath, outputFilename);
+            const tempPath = path.join(
+                folderPath,
+                `.${outputFilename}.converting`
+            );
+
+            if (!episodeConversions.has(outputPath)) {
+                const job = enqueueConversion(async () => {
+                    console.log("🎬 Converting episode MKV:", actualFilename);
+
+                    try {
+                        await execFileAsync(
+                            "ffmpeg",
+                            [
+                                "-nostdin",
+                                "-loglevel", "error",
+                                "-i", inputPath,
+                                "-map", "0:v:0",
+                                "-map", "0:a:0?",
+                                "-c:v", "copy",
+                                "-c:a", "aac",
+                                "-b:a", "192k",
+                                "-movflags", "+faststart",
+                                "-f", "mp4",
+                                "-y", tempPath,
+                            ],
+                            { maxBuffer: 10 * 1024 * 1024 }
+                        );
+
+                        await fs.promises.rename(tempPath, outputPath);
+                        await saveEpisode(outputFilename);
+
+                        console.log(
+                            "✅ Episode converted and added:",
+                            `${seriesName}/${outputFilename}`
+                        );
+                    } catch (err) {
+                        console.error(
+                            "EPISODE CONVERSION ERROR:",
+                            `${seriesName}/${actualFilename}`,
+                            err
+                        );
+                        await fs.promises
+                            .rm(tempPath, { force: true })
+                            .catch(() => {});
+                    } finally {
+                        episodeConversions.delete(outputPath);
+                    }
+                });
+
+                episodeConversions.set(outputPath, job);
+            }
+
+            return res.status(202).json({
                 success: true,
-                message: "قسمت با موفقیت اضافه شد",
-                episode: savedEpisode,
+                queued: true,
+                message:
+                    `${filename} در صف تبدیل قرار گرفت؛ بعد از تبدیل خودکار اضافه می‌شود (${episodeConversions.size} فایل در صف)`,
             });
         } catch (err: any) {
             console.error(

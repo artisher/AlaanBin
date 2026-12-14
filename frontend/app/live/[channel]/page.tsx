@@ -8,6 +8,9 @@ import LivePlayer from "@/components/LivePlayer";
 import Link from "next/link";
 import TvNav from "../../../components/TvNav";
 
+/* paying subscribers only (no free-trial access); keep in sync with the backend and nginx */
+const PAID_ONLY = ["rjtv", "pmc-music", "euronews", "fifa", "redbull-tv"];
+
 const CHANNELS = {
     tv1: { title: "شبکه ۱", streamUrl: "/live/tv1/index.m3u8", comingSoon: false },
     "tv1-backup": { title: "شبکه ۱ (پشتیبان)", streamUrl: "/live/tv1-backup/index.m3u8", comingSoon: false },
@@ -238,7 +241,7 @@ export default async function LiveChannelPage({ params }: PageProps) {
                 {/* Player */}
                 <div className="relative overflow-hidden rounded-lg border border-white/[0.07] bg-black">
                     <span aria-hidden className="absolute inset-x-0 top-0 z-10 h-[2px] opacity-70" style={{ background: accent }} />
-                    <LivePlayer streamUrl={selected.streamUrl} sessionType={sessionType} />
+                    <LivePlayer streamUrl={selected.streamUrl} sessionType={sessionType} paidOnly={PAID_ONLY.includes(mainId)} />
                 </div>
 
                 {isOnBackup && (

@@ -16,6 +16,7 @@ type User = {
     email: string;
     role: string;
     hasActiveSubscription: boolean;
+    isTrial?: boolean;
 };
 
 type AuthContextType = {
