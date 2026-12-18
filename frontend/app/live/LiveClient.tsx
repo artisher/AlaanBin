@@ -60,6 +60,8 @@ const CHANNELS: Channel[] = [
     { id: "pooya", category: "kids", extra: ["iran"], title: "شبکه پویا", description: "پخش زنده شبکه پویا", icon: "/logos/pooya1.png" },
     { id: "pooya-backup", category: "backup", title: "شبکه پویا (پشتیبان)", description: "پخش زنده شبکه پویا - سرور پشتیبان", icon: "/logos/pooya1.png" },
     { id: "tehran", category: "iran", title: "شبکه تهران", description: "پخش زنده شبکه تهران" },
+    { id: "irinn2", category: "iran", extra: ["news"], title: "شبکه خبر ۲", description: "پخش زنده شبکه خبر ۲", icon: "/logos/khabar.png" },
+    { id: "faratar", category: "iran", title: "شبکه فراتر", description: "پخش زنده شبکه فراتر" },
 ];
 
 /* Muted accent per category — used only for small details */

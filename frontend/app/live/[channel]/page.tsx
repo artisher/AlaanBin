@@ -54,6 +54,8 @@ const CHANNELS = {
     pooya: { title: "شبکه پویا", streamUrl: "/live/pooya/index.m3u8", comingSoon: false },
     "pooya-backup": { title: "شبکه پویا (پشتیبان)", streamUrl: "/live/pooya-backup/index.m3u8", comingSoon: false },
     tehran: { title: "شبکه تهران", streamUrl: "/live/tehran/index.m3u8", comingSoon: false },
+    irinn2: { title: "شبکه خبر ۲", streamUrl: "/live/irinn2/index.m3u8", comingSoon: false },
+    faratar: { title: "شبکه فراتر", streamUrl: "/live/faratar/index.m3u8", comingSoon: false },
 } as const;
 
 type ChannelId = keyof typeof CHANNELS;
