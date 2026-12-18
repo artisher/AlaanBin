@@ -9,6 +9,7 @@ import blockTrialUsers from "./middleware/paid.middleware";
 import { Movie } from './models/Movie';
 import { Series } from "./models/Series";
 import { Episode } from "./models/Episode";
+import { Setting } from "./models/Setting";
 import { ensureSlugs, keyQuery } from "./lib/slug";
 
 import { User } from './models/User';
@@ -3944,6 +3945,33 @@ app.delete(
     }
 );
 
+
+// The home slider keeps its random pick in the browser for a few hours.
+// When this number changes, every browser picks again on its next visit.
+app.get("/api/hero-version", async (_req, res) => {
+    try {
+        const setting = await Setting.findOne({ key: "heroVersion" }).lean();
+        res.set("Cache-Control", "no-store");
+        res.json({ version: Number(setting?.value) || 0 });
+    } catch (err) {
+        console.error("HERO VERSION ERROR:", err);
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
+app.post("/api/admin/hero/shuffle",
+    checkSubscription,
+    adminMiddleware,
+    async (_req, res) => {
+        try {
+            const version = Date.now();
+            await Setting.updateOne({ key: "heroVersion" }, { $set: { value: version } }, { upsert: true });
+            res.json({ success: true, version });
+        } catch (err) {
+            console.error("HERO SHUFFLE ERROR:", err);
+            res.status(500).json({ success: false, message: "خطا در تغییر اسلایدر" });
+        }
+    });
 
 app.get("/api/movies/top", async (req, res) => {
 

@@ -48,6 +48,7 @@ const paid_middleware_1 = __importDefault(require("./middleware/paid.middleware"
 const Movie_1 = require("./models/Movie");
 const Series_1 = require("./models/Series");
 const Episode_1 = require("./models/Episode");
+const Setting_1 = require("./models/Setting");
 const slug_1 = require("./lib/slug");
 const User_1 = require("./models/User");
 const auth_middleware_1 = __importDefault(require("./middleware/auth.middleware"));
@@ -2422,6 +2423,30 @@ app.delete("/api/admin/series/:id", auth_middleware_1.default, admin_1.adminMidd
             message: err.message ||
                 "خطا در حذف سریال",
         });
+    }
+});
+// The home slider keeps its random pick in the browser for a few hours.
+// When this number changes, every browser picks again on its next visit.
+app.get("/api/hero-version", async (_req, res) => {
+    try {
+        const setting = await Setting_1.Setting.findOne({ key: "heroVersion" }).lean();
+        res.set("Cache-Control", "no-store");
+        res.json({ version: Number(setting?.value) || 0 });
+    }
+    catch (err) {
+        console.error("HERO VERSION ERROR:", err);
+        res.status(500).json({ message: "Server error" });
+    }
+});
+app.post("/api/admin/hero/shuffle", auth_middleware_1.default, admin_1.adminMiddleware, async (_req, res) => {
+    try {
+        const version = Date.now();
+        await Setting_1.Setting.updateOne({ key: "heroVersion" }, { $set: { value: version } }, { upsert: true });
+        res.json({ success: true, version });
+    }
+    catch (err) {
+        console.error("HERO SHUFFLE ERROR:", err);
+        res.status(500).json({ success: false, message: "خطا در تغییر اسلایدر" });
     }
 });
 app.get("/api/movies/top", async (req, res) => {

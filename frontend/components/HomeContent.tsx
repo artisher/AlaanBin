@@ -33,6 +33,8 @@ export const HomeContent = () => {
     const [loading, setLoading] = useState(true);
 
     const [heroMovies, setHeroMovies] = useState<Movie[]>([]);
+    // changes when the admin presses "تغییر اسلایدر"; null = could not be read
+    const [heroVersion, setHeroVersion] = useState<number | null>(null);
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -79,6 +81,7 @@ export const HomeContent = () => {
                     dramaRes,
                     romanceRes,
                     actionRes,
+                    latestHeroVersion,
                 ] = await Promise.all([
                     fetch(
                         `${process.env.NEXT_PUBLIC_API_URL}/api/movies?page=1&limit=8&sort=newest`
@@ -111,6 +114,11 @@ export const HomeContent = () => {
                     fetch(
                         `${process.env.NEXT_PUBLIC_API_URL}/api/movies?page=1&limit=8&genre=Action`
                     ),
+
+                    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hero-version`, { cache: "no-store" })
+                        .then((res) => (res.ok ? res.json() : null))
+                        .then((data) => (typeof data?.version === "number" ? (data.version as number) : null))
+                        .catch(() => null),
                 ]);
 
                 const [
@@ -140,6 +148,8 @@ export const HomeContent = () => {
                 if (newSeriesRes.ok) {
                     setNewSeries(newSeriesData.series ?? []);
                 }
+
+                setHeroVersion(latestHeroVersion);
 
                 if (topMoviesRes.ok) {
                     setTopWeekMovies(topMoviesData.movies ?? []);
@@ -234,7 +244,10 @@ export const HomeContent = () => {
                     !parsed.timestamp ||
                     Date.now() - parsed.timestamp >= EXPIRE_TIME;
 
-                if (!isExpired && Array.isArray(parsed.ids)) {
+                const isReset =
+                    heroVersion !== null && parsed.version !== heroVersion;
+
+                if (!isExpired && !isReset && Array.isArray(parsed.ids)) {
                     const selected = parsed.ids
                         .map((id: string) =>
                             topWeekMovies.find(movie => movie._id === id)
@@ -263,10 +276,11 @@ export const HomeContent = () => {
             JSON.stringify({
                 ids: selected.map(movie => movie._id),
                 timestamp: Date.now(),
+                version: heroVersion,
             })
         );
 
-    }, [topWeekMovies]);
+    }, [topWeekMovies, heroVersion]);
     const favoriteHandler = async (
         id: string,
         contentType: "movie" | "series"

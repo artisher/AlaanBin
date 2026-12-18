@@ -27,6 +27,7 @@ export const MangeFilms = ({
     );
 
     const [isScanningStorage, setIsScanningStorage] = useState(false);
+    const [isShufflingHero, setIsShufflingHero] = useState(false);
 
     const [selectedStorageFile, setSelectedStorageFile] =
         useState<string | null>(null);
@@ -122,14 +123,39 @@ export const MangeFilms = ({
     useEffect(() => {
         handleScanStorage()
     }, [])
+    const handleShuffleHero = async () => {
+        try {
+            setIsShufflingHero(true);
+            const res = await fetch("/api/admin/hero/shuffle", {
+                method: "POST",
+                credentials: "include",
+            });
+            if (!res.ok) throw new Error(`HERO SHUFFLE ${res.status}`);
+            toast.success("اسلایدر عوض شد. صفحه‌ی خانه را دوباره باز کنید.");
+        } catch (error) {
+            console.error(error);
+            toast.error("اسلایدر عوض نشد. دوباره امتحان کنید.");
+        } finally {
+            setIsShufflingHero(false);
+        }
+    };
+
     return (
         <div className="space-y-4">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
                 <h2 className="text-xl font-bold text-white">
                     مدیریت فیلم‌ها
                 </h2>
 
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
+                    <button
+                        onClick={handleShuffleHero}
+                        disabled={isShufflingHero}
+                        className="bg-gray-700 text-white px-4 py-2 rounded font-bold hover:bg-gray-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {isShufflingHero ? "در حال تغییر..." : "🎲 تغییر اسلایدر"}
+                    </button>
+
                     <button
                         onClick={handleScanStorage}
                         disabled={isScanningStorage}

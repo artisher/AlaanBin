@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Cta } from "@/components/Cta";
 import { LandingPricing } from "@/components/LandingPricing";
 import { LandingHero } from "@/components/LandingHero";
-import Step from "@/components/Step";
+import { DeviceShowcase } from "@/components/DeviceShowcase";
 import { WhyAlanbin } from "@/components/WhyAlanbin";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default function Home() {
       <h1 className="sr-only">الان‌بین؛ تماشای آنلاین فیلم، سریال و پخش زنده ایرانی در خارج از کشور</h1>
       <LandingHero />
       <WhyAlanbin />
-      <Step />
+      <DeviceShowcase />
       <LandingPricing />
       <Cta />
     </div>
