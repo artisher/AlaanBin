@@ -78,6 +78,7 @@ const iran_international_routes_1 = __importDefault(require("./live/internationa
 const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const auth_utils_1 = require("./lib/auth-utils");
 const mailer_1 = require("./lib/mailer");
+const routes_1 = require("./telegram/routes");
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 5000;
@@ -152,6 +153,7 @@ app.get("/api/live/access-paid", stream_middleware_1.default, (_req, res) => {
     res.status(204).end();
 });
 app.use("/api/admin/monitoring", monitoring_routes_1.default);
+app.use("/api/telegram", (0, routes_1.createTelegramRouter)());
 app.use("/api/live/fifa", paid_middleware_1.default, fifa_routes_1.default);
 app.use("/api/live/euronews", paid_middleware_1.default, euronews_routes_1.default);
 app.use("/api/live/persiana-music", persiana_music_routes_1.default);
