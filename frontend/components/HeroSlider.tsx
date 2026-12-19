@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination } from "swiper/modules";
 import { Star } from "lucide-react";
@@ -13,12 +12,14 @@ import type { Movie } from "@/types/movies";
 
 interface HeroSliderProps {
     movies: Movie[];
-    onMovieClick: (movie: Movie) => void;
+    onMovieClick?: (movie: Movie) => void;
+    /** landing page: pictures only, the page puts its own text on top */
+    photosOnly?: boolean;
 }
 
 const MAX_SLIDES = 8;
 
-const HERO_HEIGHT = `
+export const HERO_HEIGHT = `
     h-[clamp(620px,78svh,760px)]
     sm:h-[80svh]
     sm:min-h-[620px]
@@ -27,30 +28,8 @@ const HERO_HEIGHT = `
     lg:max-h-none
 `;
 
-function shuffle<T>(arr: T[]): T[] {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-}
-
-export const HeroSlider = ({ movies, onMovieClick }: HeroSliderProps) => {
-    const [slides, setSlides] = useState<Movie[] | null>(null);
-
-    useEffect(() => {
-        const withHero = movies.filter((m) => !!m.heroImage);
-        setSlides(withHero.slice(0, MAX_SLIDES));
-    }, [movies]);
-
-    if (slides === null) {
-        return (
-            <section className="relative -mt-16 w-full overflow-hidden">
-                <div className={`${HERO_HEIGHT} w-full animate-pulse bg-[#0B0F14]`} />
-            </section>
-        );
-    }
+export const HeroSlider = ({ movies, onMovieClick, photosOnly = false }: HeroSliderProps) => {
+    const slides = movies.filter((m) => !!m.heroImage).slice(0, MAX_SLIDES);
 
     if (!slides.length) return null;
 
@@ -72,16 +51,21 @@ export const HeroSlider = ({ movies, onMovieClick }: HeroSliderProps) => {
 
                             <img
                                 src={movie.heroImage}
-                                alt={movie.title}
+                                alt={photosOnly ? "" : movie.title}
                                 className="hero-photo"
                             />
 
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/35 to-[#0B0F14]/10" />
 
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#0B0F14]/75 via-transparent to-transparent" />
+                            <div
+                                className={`pointer-events-none absolute inset-0 bg-gradient-to-l to-transparent ${
+                                    photosOnly ? "from-[#0B0F14]/90 via-[#0B0F14]/35" : "from-[#0B0F14]/75 via-transparent"
+                                }`}
+                            />
 
                             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/75 to-transparent md:hidden" />
 
+                            {!photosOnly && (
                             <div className="absolute z-10 inset-x-4 bottom-48 flex flex-col items-end gap-3 sm:inset-x-8 sm:bottom-48 md:inset-x-auto md:right-12 md:bottom-56 md:max-w-[48%] lg:right-16 lg:bottom-56 lg:max-w-[45%] xl:right-24 xl:max-w-[42%] 2xl:right-32 2xl:max-w-[40%]">
                                 <h1 className="w-full text-right text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] sm:text-4xl md:text-5xl lg:text-6xl 2xl:text-7xl [overflow-wrap:anywhere]">
                                     {movie.title}
@@ -101,12 +85,13 @@ export const HeroSlider = ({ movies, onMovieClick }: HeroSliderProps) => {
                                 </div>
 
                                 <button
-                                    onClick={() => onMovieClick(movie)}
+                                    onClick={() => onMovieClick?.(movie)}
                                     className="mt-1 w-full rounded-xl bg-[#14C78B] px-6 py-3 text-sm font-bold text-black shadow-[0_8px_30px_rgba(20,199,139,0.25)] transition-all duration-300 hover:-translate-y-1 hover:bg-[#18d995] active:scale-[0.98] sm:w-auto sm:px-7 sm:py-3.5 md:px-8 md:py-4 md:text-base"
                                 >
                                     اطلاعات بیشتر
                                 </button>
                             </div>
+                            )}
                         </div>
                     </SwiperSlide>
                 ))}

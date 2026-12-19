@@ -2,26 +2,41 @@ import type { Metadata } from "next";
 import { Cta } from "@/components/Cta";
 import { LandingPricing } from "@/components/LandingPricing";
 import { LandingHero } from "@/components/LandingHero";
+import { LandingCompare } from "@/components/LandingCompare";
+import { LandingGift } from "@/components/LandingGift";
+import TvNav from "@/components/TvNav";
 import { DeviceShowcase } from "@/components/DeviceShowcase";
 import { WhyAlanbin } from "@/components/WhyAlanbin";
 
+const TITLE = "الان‌بین | فیلم و سریال ایرانی و پخش زنده، همه یک‌جا";
+const DESCRIPTION =
+  "فیلم و سریال ایرانی و پخش زنده‌ی فارسی در یک سایت، بدون گشتن و بدون تبلیغ. روی موبایل، کامپیوتر و تلویزیون. ۲۴ ساعت رایگان، بدون کارت بانکی.";
+
 export const metadata: Metadata = {
-  title: { absolute: "الان‌بین | تماشای آنلاین فیلم، سریال و پخش زنده ایرانی در خارج از کشور" },
-  description:
-    "تماشای آنلاین فیلم‌ها و سریال‌های ایرانی و پخش زنده شبکه‌های ایران از هر جای دنیا؛ بدون تبلیغات، با کیفیت بالا، روی موبایل، کامپیوتر و تلویزیون.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: {
     canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    url: "https://alanbin.com/",
+    siteName: "الان بین",
+    title: TITLE,
+    description: DESCRIPTION,
   },
 };
 
 export default function Home() {
   return (
     <div className="overflow-x-clip">
-      {/* page heading for search engines and screen readers; the hero slider has no text heading */}
-      <h1 className="sr-only">الان‌بین؛ تماشای آنلاین فیلم، سریال و پخش زنده ایرانی در خارج از کشور</h1>
+      <TvNav />
       <LandingHero />
+      <LandingCompare />
       <WhyAlanbin />
       <DeviceShowcase />
+      <LandingGift />
       <LandingPricing />
       <Cta />
     </div>

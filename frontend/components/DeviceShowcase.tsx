@@ -19,7 +19,7 @@ export const DeviceShowcase = () => {
 
             <div className="relative mx-auto max-w-6xl">
                 <div className="mb-10 text-center md:mb-14">
-                    <h2 className="text-3xl font-bold text-white md:text-4xl">روی هر صفحه‌ای که دارید</h2>
+                    <h2 className="text-3xl font-bold text-white md:text-4xl">روی هر صفحه‌ای که داری</h2>
                     <p className="mx-auto mt-4 max-w-2xl leading-8 text-gray-400">
                         فیلم، سریال و پخش زنده؛ با همان حساب، روی تلویزیون، کامپیوتر و گوشی.
                     </p>

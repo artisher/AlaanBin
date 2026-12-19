@@ -3,10 +3,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Gift } from "lucide-react";
-import { TRIAL_CTA, TRIAL_LABEL } from "@/lib/plans";
+import { LANDING_CTA } from "@/lib/plans";
 
-import { HeroSlider } from "@/components/HeroSlider";
+import { HERO_HEIGHT, HeroSlider } from "@/components/HeroSlider";
 import { MovieCard } from "@/components/MovieCard";
 
 
@@ -19,7 +18,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 export const LandingHero = () => {
     const [topWeekMovies, setTopWeekMovies] = useState<Movie[]>([]);
     const [loading, setLoading] = useState(true);
-    const [failed, setFailed] = useState(false);
 
     // =========================
     // Movie Modal
@@ -51,7 +49,6 @@ export const LandingHero = () => {
                     "Error fetching top week movies:",
                     error
                 );
-                setFailed(true);
             } finally {
                 setLoading(false);
             }
@@ -60,21 +57,8 @@ export const LandingHero = () => {
         fetchTopWeekMovies();
     }, []);
 
-    // keep the space while loading, so the page does not jump
-    if (loading) {
-        return (
-            <section className="relative -mt-16 w-full overflow-hidden">
-                <div className="h-[clamp(620px,78svh,760px)] w-full animate-pulse bg-[#0B0F14] sm:h-[80svh] sm:max-h-[850px] sm:min-h-[620px]" />
-            </section>
-        );
-    }
-
-    // API down or nothing to show: a plain hero instead of an empty top of page
-    if (failed || topWeekMovies.length === 0) {
-        return <StaticHero />;
-    }
-
     const hasHeroImages = topWeekMovies.some((m) => !!m.heroImage);
+    const showRow = topWeekMovies.length > 0;
 
     // =========================
     // Open Movie Modal
@@ -99,17 +83,20 @@ export const LandingHero = () => {
 
             {/* ================= Hero ================= */}
 
-            {hasHeroImages ? (
-                <HeroSlider
-                    movies={topWeekMovies.slice(0, 8)}
-                    onMovieClick={handleMovieClick}
-                />
-            ) : (
-                <StaticHero withRow />
-            )}
+            <div className="relative">
+                {hasHeroImages ? (
+                    <HeroSlider movies={topWeekMovies.slice(0, 8)} photosOnly />
+                ) : (
+                    <PlainBackground />
+                )}
+
+                {/* same text in every state, so it is there before the pictures load */}
+                <HeroText lowered={!loading && !showRow} />
+            </div>
 
             {/* ================= برتر هفته ================= */}
 
+            {showRow && (
             <Suspense fallback={<TopMovieSkeleton />}>
 
                 <div className="relative z-20 -mt-[155px]">
@@ -144,7 +131,9 @@ export const LandingHero = () => {
 
                             <Link
                                 href="/movies?topWeek=true"
+                                data-tv-focus
                                 className="
+                                    tv-focus
                                     text-sm
                                     text-gray-400
                                     transition
@@ -186,6 +175,7 @@ export const LandingHero = () => {
                 </div>
 
             </Suspense>
+            )}
 
             {/* ================= Movie Modal ================= */}
 
@@ -199,67 +189,43 @@ export const LandingHero = () => {
     );
 };
 
-function StaticHero({ withRow = false }: { withRow?: boolean }) {
+function HeroText({ lowered }: { lowered: boolean }) {
     return (
-        <section className="relative -mt-16 w-full overflow-hidden">
-            <div
-                className={`relative isolate flex w-full items-end overflow-hidden ${
-                    withRow ? "min-h-[clamp(620px,78svh,760px)] pb-[200px]" : "min-h-[clamp(540px,70svh,700px)] pb-20"
-                }`}
+        <div
+            className={`absolute inset-x-5 z-10 flex flex-col items-start text-right sm:inset-x-8 md:inset-x-auto md:right-12 md:max-w-[52%] lg:right-16 xl:right-24 xl:max-w-[46%] 2xl:right-32 ${
+                lowered ? "bottom-20" : "bottom-48 md:bottom-56"
+            }`}
+        >
+            <h1 className="text-4xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] sm:text-5xl lg:text-6xl 2xl:text-7xl">
+                همه‌چیز یک‌جا،{" "}
+                <span className="block text-[#14c78b]">بدون گشتن</span>
+            </h1>
+            <p className="mt-4 max-w-md text-balance text-base leading-8 text-white/80 md:text-lg lg:text-xl lg:leading-9">
+                فیلم، سریال و پخش زنده‌ی فارسی در یک سایت. تلویزیون را روشن کن و ببین.
+            </p>
+            <Link
+                href="/register"
+                data-tv-focus
+                data-umami-event="trial-cta"
+                data-umami-event-from="landing-hero"
+                className="tv-focus mt-6 inline-flex w-full items-center justify-center rounded-lg bg-[#14c78b] px-8 py-4 text-base font-bold text-black transition-colors duration-200 hover:bg-[#19d898] sm:w-auto md:text-lg"
             >
-                <div
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{
-                        background:
-                            "radial-gradient(ellipse 60% 80% at 85% 0%, rgba(20,199,139,0.20), transparent 70%), radial-gradient(ellipse 50% 60% at 0% 100%, rgba(20,199,139,0.08), transparent 70%), #0B0F14",
-                    }}
-                />
-                <div
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{
-                        backgroundImage: "radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)",
-                        backgroundSize: "22px 22px",
-                        maskImage: "linear-gradient(to bottom, #000 0%, transparent 85%)",
-                        WebkitMaskImage: "linear-gradient(to bottom, #000 0%, transparent 85%)",
-                    }}
-                />
+                {LANDING_CTA}
+            </Link>
+            <p className="mt-3 w-full text-center text-sm text-white/65 sm:w-auto sm:text-right">
+                بدون کارت بانکی، بدون تمدید خودکار
+            </p>
+        </div>
+    );
+}
 
-                <div className="relative z-10 mx-auto w-full max-w-[1650px] px-5 pt-32 sm:px-8 md:px-12 lg:px-16">
-                    <div className="max-w-2xl">
-                        <span className="inline-flex items-center gap-2 rounded-md border border-[#14c78b]/25 bg-[#14c78b]/10 px-3 py-1 text-xs font-medium text-[#14c78b]">
-                            <Gift size={14} />
-                            {TRIAL_LABEL} رایگان، بدون کارت بانکی
-                        </span>
-                        <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
-                            فیلم، سریال و
-                            <span className="text-[#14c78b]"> پخش زنده </span>
-                            ایرانی، هر جای دنیا
-                        </h1>
-                        <p className="mt-5 max-w-xl text-base leading-8 text-white/55 md:text-lg">
-                            آرشیو فیلم‌ها و سریال‌های ایرانی و شبکه‌های زنده، بدون تبلیغات و با کیفیت بالا؛ روی موبایل،
-                            کامپیوتر و تلویزیون.
-                        </p>
-                        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                            <Link
-                                href="/register"
-                                data-umami-event="trial-cta"
-                                data-umami-event-from="static-hero"
-                                className="inline-flex items-center justify-center rounded-xl bg-[#14C78B] px-7 py-3.5 text-sm font-bold text-black shadow-[0_8px_30px_rgba(20,199,139,0.25)] transition-transform duration-200 hover:-translate-y-0.5 md:text-base"
-                            >
-                                {TRIAL_CTA}
-                            </Link>
-                            <Link
-                                href="/subscription"
-                                className="inline-flex items-center justify-center rounded-xl border border-white/15 px-7 py-3.5 text-sm font-bold text-white transition-colors duration-200 hover:border-white/30 hover:bg-white/[0.04] md:text-base"
-                            >
-                                مشاهده قیمت‌ها
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+/* While loading, or when there are no pictures */
+function PlainBackground() {
+    return (
+        <div
+            aria-hidden
+            className={`relative -mt-16 w-full ${HERO_HEIGHT}`}
+            style={{ background: "radial-gradient(ellipse 60% 80% at 85% 0%, rgba(20,199,139,0.16), transparent 70%), #0B0F14" }}
+        />
     );
 }

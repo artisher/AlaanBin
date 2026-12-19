@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { TRIAL_CTA } from "@/lib/plans";
+import { LANDING_CTA } from "@/lib/plans";
 
 export const CtaBtns = () => {
     const router = useRouter();
@@ -10,9 +10,11 @@ export const CtaBtns = () => {
     return (
         <button
             onClick={() => router.push("/register")}
+            data-tv-focus
             data-umami-event="trial-cta"
             data-umami-event-from="landing-cta"
             className="
+                tv-focus
                 group
                 inline-flex
                 items-center
@@ -37,7 +39,7 @@ export const CtaBtns = () => {
                 cursor-pointer
             "
         >
-            {TRIAL_CTA}
+            {LANDING_CTA}
 
             <ArrowLeft
                 size={20}

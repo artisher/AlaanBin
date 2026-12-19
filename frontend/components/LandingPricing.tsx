@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, Ban, CalendarCheck, Gift, MonitorSmartphone, Sparkles } from "lucide-react";
+import { Ban, CalendarCheck, MonitorSmartphone, Sparkles } from "lucide-react";
 
 import {
     MONTHLY_PRICE,
-    TRIAL_LABEL,
     discountPercent,
     durationLabel,
     fa,
@@ -24,7 +23,10 @@ export function LandingPricing() {
         <section id="pricing" className="relative overflow-hidden py-16 md:py-24">
             {/* Background */}
             <div aria-hidden className="pointer-events-none absolute inset-0">
-                <div className="absolute left-1/2 top-1/2 h-[460px] w-[820px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#14c78b]/[0.07] blur-[120px]" />
+                <div
+                    className="absolute inset-0"
+                    style={{ background: "radial-gradient(ellipse 45% 50% at 50% 50%, rgba(20,199,139,0.07), transparent 75%)" }}
+                />
                 <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0B0F14] to-transparent" />
             </div>
 
@@ -64,9 +66,10 @@ export function LandingPricing() {
                             <Link
                                 key={plan.id}
                                 href="/subscription"
+                                data-tv-focus
                                 data-umami-event="landing-plan-click"
                                 data-umami-event-plan={plan.id}
-                                className={`group relative rounded-2xl p-px transition-transform duration-300 hover:-translate-y-1.5 ${frame}`}
+                                className={`tv-focus group relative rounded-2xl p-px transition-transform duration-300 hover:-translate-y-1.5 ${frame}`}
                             >
                                 {plan.badge && (
                                     <span
@@ -138,23 +141,6 @@ export function LandingPricing() {
                         </li>
                     ))}
                 </ul>
-
-                {/* Free trial */}
-                <div className="mt-8 flex flex-col items-center justify-center gap-2 text-center text-sm text-white/55 sm:flex-row sm:gap-3">
-                    <span className="flex items-center gap-2">
-                        <Gift size={16} className="text-[#14c78b]" />
-                        اول {TRIAL_LABEL} رایگان امتحان کنید؛ بدون کارت بانکی.
-                    </span>
-                    <Link
-                        href="/register"
-                        data-umami-event="trial-cta"
-                        data-umami-event-from="landing-pricing"
-                        className="group inline-flex items-center gap-1.5 font-bold text-[#14c78b] hover:text-[#19d898]"
-                    >
-                        شروع رایگان
-                        <ArrowLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-1" />
-                    </Link>
-                </div>
             </div>
         </section>
     );

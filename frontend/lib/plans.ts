@@ -6,6 +6,8 @@ export const MONTHLY_PRICE = 5;
 export const TRIAL_DAYS: number = 1; // keep in step with TRIAL_DAYS in backend/.env
 /** "۲۴ ساعت" for a one-day trial, otherwise "N روز" */
 export const TRIAL_LABEL = TRIAL_DAYS === 1 ? "۲۴ ساعت" : `${TRIAL_DAYS.toLocaleString("fa-IR")} روز`;
+/** main button of the landing page */
+export const LANDING_CTA = `${TRIAL_LABEL} رایگان امتحان کن`;
 export const TRIAL_CTA = `امتحان ${TRIAL_LABEL} رایگان`;
 
 export type Plan = {
