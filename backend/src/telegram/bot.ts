@@ -3,8 +3,7 @@ import { SUPPORT_EMAIL, siteUrl } from "./config";
 import { BotApiError, type BotApi } from "./bot-api";
 import { claimLinkToken, consumeLinkToken, findLinkedUser, maskEmail } from "./linking";
 import { TelegramPayment } from "./models";
-import { checkPreCheckout, createInvoice, finishRefund, recordPayment } from "./payments";
-import { findPlan } from "./plans";
+import { checkPreCheckout, finishRefund, recordPayment } from "./payments";
 
 // Telegram cancels the payment after 10 seconds, so the check may use 5 and the answer 4.
 const CHECK_TIMEOUT = 5_000;
@@ -135,25 +134,8 @@ async function onCallback(api: BotApi, query: any) {
     // stop the button's loading state; too late or repeated answers don't matter
     await api("answerCallbackQuery", { callback_query_id: query.id }).catch(() => {});
     if (typeof query.data !== "string" || !query.data.startsWith("link:")) return;
-    const { status, user, planId } = await consumeLinkToken(query.data.slice("link:".length), query.from);
-    if (status !== "linked") return say(api, query.from.id, LINK_MESSAGES[status]);
-
-    // the customer came from "buy" on the website: go straight on to the payment
-    const plan = findPlan(planId);
-    const invoice = plan && (await createInvoice(api, user, query.from.id, plan.id).catch(() => null));
-    if (plan && invoice) {
-        const price = `${plan.stars.toLocaleString("fa-IR")} Stars`;
-        return say(
-            api,
-            query.from.id,
-            `✅ حساب شما وصل شد.\n\n${plan.title}: ${price}\nپرداخت یک‌باره است و خودکار تمدید نمی‌شود. با پرداخت، قوانین الان‌بین را می‌پذیرید:\n${siteUrl()}/terms`,
-            {
-                link_preview_options: { is_disabled: true },
-                reply_markup: { inline_keyboard: [[{ text: `⭐ پرداخت ${price}`, url: invoice }]] },
-            }
-        );
-    }
-    return say(api, query.from.id, LINK_MESSAGES.linked, { reply_markup: openButton() });
+    const result = await consumeLinkToken(query.data.slice("link:".length), query.from);
+    await say(api, query.from.id, LINK_MESSAGES[result], result === "linked" ? { reply_markup: openButton() } : {});
 }
 
 /** Handles one update. Throws only when Telegram should send the update again. */

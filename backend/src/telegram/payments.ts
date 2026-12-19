@@ -2,6 +2,7 @@ import crypto from "crypto";
 import mongoose from "mongoose";
 import { User } from "../models/User";
 import { BotApiError, type BotApi } from "./bot-api";
+import { maskEmail } from "./linking";
 import { TelegramLink, TelegramOrder, TelegramPayment, modelsReady } from "./models";
 import { findPlan } from "./plans";
 
@@ -17,15 +18,23 @@ type SuccessfulPayment = {
     telegram_payment_charge_id: string;
 };
 
-/** Creates (or reuses) an invoice link. Price and length always come from the server's plan list. */
-export async function createInvoice(api: BotApi, userId: unknown, telegramId: number, planId: unknown) {
+/**
+ * Creates (or reuses) an invoice link. Price and length always come from the server's plan list.
+ * Without a telegramId (website) any Telegram account may pay, but only this site account gets the days.
+ */
+export async function createInvoice(
+    api: BotApi,
+    user: { _id: unknown; email: string },
+    planId: unknown,
+    telegramId?: number
+) {
     const plan = findPlan(planId);
     if (!plan) return null;
     await modelsReady();
 
     const open = await TelegramOrder.findOne({
-        user: userId as any,
-        telegramId,
+        user: user._id as any,
+        telegramId: telegramId ?? null, // null also matches "not set"
         planId: plan.id,
         stars: plan.stars,
         days: plan.days,
@@ -37,16 +46,17 @@ export async function createInvoice(api: BotApi, userId: unknown, telegramId: nu
 
     const order = await TelegramOrder.create({
         payload: crypto.randomBytes(24).toString("hex"),
-        user: userId as any,
+        user: user._id as any,
         telegramId,
         planId: plan.id,
         days: plan.days,
         stars: plan.stars,
         expiresAt: new Date(Date.now() + ORDER_LIFETIME),
     });
+    const account = telegramId ? "" : ` برای حساب ${maskEmail(user.email)}.`;
     const link: string = await api("createInvoiceLink", {
         title: `الان‌بین | ${plan.title}`,
-        description: `${plan.days.toLocaleString("fa-IR")} روز دسترسی کامل به فیلم‌ها، سریال‌ها و پخش زنده. بدون تمدید خودکار.`,
+        description: `${plan.days.toLocaleString("fa-IR")} روز دسترسی کامل به فیلم‌ها، سریال‌ها و پخش زنده. بدون تمدید خودکار.${account}`.slice(0, 255),
         payload: order.payload,
         provider_token: "",
         currency: CURRENCY,
@@ -68,15 +78,16 @@ export async function checkPreCheckout(query: {
     if (!order) return "این سفارش پیدا نشد. لطفاً از داخل الان‌بین دوباره خرید کنید.";
     if (order.status !== "pending") return "این سفارش قبلاً پرداخت شده است.";
     if (order.expiresAt <= new Date()) return "زمان این سفارش تمام شده است. لطفاً دوباره خرید کنید.";
-    if (order.telegramId !== query.from.id) return "این سفارش برای حساب تلگرام دیگری ساخته شده است.";
+    if (order.telegramId && order.telegramId !== query.from.id) return "این سفارش برای حساب تلگرام دیگری ساخته شده است.";
     if (query.currency !== CURRENCY || query.total_amount !== order.stars || !findPlan(order.planId)) {
         return "مبلغ سفارش درست نیست. لطفاً دوباره خرید کنید.";
     }
     const [link, user] = await Promise.all([
-        TelegramLink.exists({ telegramId: order.telegramId, user: order.user }),
+        order.telegramId ? TelegramLink.exists({ telegramId: order.telegramId, user: order.user }) : true,
         User.exists({ _id: order.user }),
     ]);
-    if (!link || !user) return "حساب الان‌بین شما به این تلگرام وصل نیست. اول حساب را وصل کنید.";
+    if (!user) return "این حساب الان‌بین دیگر وجود ندارد.";
+    if (!link) return "حساب الان‌بین شما به این تلگرام وصل نیست. اول حساب را وصل کنید.";
     return null;
 }
 
@@ -105,7 +116,7 @@ export async function recordPayment(telegramId: number, p: SuccessfulPayment): P
                 ? "unknown order"
                 : p.currency !== CURRENCY || p.total_amount !== order.stars
                   ? "wrong amount"
-                  : order.telegramId !== telegramId
+                  : order.telegramId && order.telegramId !== telegramId
                     ? "different payer"
                     : !user
                       ? "site account deleted"

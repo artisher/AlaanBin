@@ -16,8 +16,6 @@ const linkTokenSchema = new mongoose.Schema({
     user: { type: ObjectId, ref: "User", required: true, index: true },
     // the first Telegram account that opens the link; nobody else can use it afterwards
     claimedBy: Number,
-    // set when the link was started by a purchase on the website: the bot then sends the invoice
-    planId: String,
     // Mongo removes old documents on its own; the code still checks the time itself
     expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
 });
@@ -26,7 +24,8 @@ const orderSchema = new mongoose.Schema(
     {
         payload: { type: String, required: true, unique: true },
         user: { type: ObjectId, ref: "User", required: true, index: true },
-        telegramId: { type: Number, required: true },
+        // only this Telegram account may pay; empty for website orders, which anyone with the link may pay
+        telegramId: Number,
         planId: { type: String, required: true },
         days: { type: Number, required: true },
         stars: { type: Number, required: true },

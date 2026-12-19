@@ -13,7 +13,7 @@ import { errorText, fetchExpiry, loadStarPlans, telegramApi } from "@/lib/telegr
 const POLL_MS = 4000;
 const POLL_LIMIT = 15 * 60 * 1000;
 
-type Pending = { url: string; linked: boolean; before: string | null };
+type Pending = { url: string; before: string | null };
 
 /** Website (outside Telegram): pays a plan with Stars in the Telegram app and shows the result here. */
 export default function SiteStarsBuy({ planId, primary }: { planId: string; primary?: boolean }) {
@@ -78,12 +78,9 @@ export default function SiteStarsBuy({ planId, primary }: { planId: string; prim
         if (win) win.opener = null;
         setBusy(true);
         try {
-            const [{ linked }, before] = await Promise.all([telegramApi<{ linked: boolean }>("/link"), fetchExpiry()]);
-            const { url } = await telegramApi<{ url: string }>(linked ? "/invoice" : "/link-token", {
-                method: "POST",
-                body: { planId },
-            });
-            setPending({ url, linked, before });
+            const before = await fetchExpiry();
+            const { url } = await telegramApi<{ url: string }>("/invoice", { method: "POST", body: { planId, site: true } });
+            setPending({ url, before });
             if (win) win.location.href = url;
         } catch (err) {
             win?.close();
@@ -128,10 +125,8 @@ export default function SiteStarsBuy({ planId, primary }: { planId: string; prim
                         <span className="mx-auto block h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-[#14c78b]" />
                         <h2 className="mt-4 text-lg font-semibold">پرداخت را در تلگرام کامل کنید</h2>
                         <p className="mt-2 text-sm leading-7 text-white/60">
-                            {pending.linked
-                                ? "فاکتور در تلگرام باز می‌شود. با همان تلگرامی پرداخت کنید که به این حساب وصل است."
-                                : "در ربات الان‌بین «Start» را بزنید، حساب خود را تأیید کنید و بعد دکمه‌ی پرداخت را بزنید. لینک ۱۰ دقیقه اعتبار دارد."}{" "}
-                            بعد از پرداخت، اشتراک همین‌جا خودکار فعال می‌شود.
+                            فاکتور در تلگرام باز می‌شود و همان‌جا پرداخت می‌کنید. پرداخت یک‌باره است و خودکار تمدید
+                            نمی‌شود. بعد از پرداخت به این صفحه برگردید؛ اشتراک خودکار فعال می‌شود.
                         </p>
                         <a
                             href={pending.url}
@@ -141,6 +136,13 @@ export default function SiteStarsBuy({ planId, primary }: { planId: string; prim
                         >
                             باز کردن تلگرام
                         </a>
+                        <p className="mt-4 text-xs text-white/45">
+                            با پرداخت،{" "}
+                            <Link href="/terms" target="_blank" className="text-[#14c78b] hover:underline">
+                                قوانین و مقررات
+                            </Link>{" "}
+                            را می‌پذیرید.
+                        </p>
                     </div>
                 </div>,
                 document.body

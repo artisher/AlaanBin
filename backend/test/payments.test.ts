@@ -13,7 +13,7 @@ after(() => app.stop());
 beforeEach(() => app.reset());
 
 const daysLeft = async (user: any) =>
-    Math.round((((await User.findById(user._id))!.subscriptionExpireDate?.getTime() ?? Date.now()) - Date.now()) / DAY);
+    Math.round((((await User.findById(user._id))!.subscriptionExpireDate?.getTime() ?? Date.now()) - Date.now()) / DAY) + 0; // + 0 turns -0 into 0
 
 const buyer = async (extra: object = {}) => {
     const user = await createUser(extra);
@@ -57,6 +57,47 @@ test("invoice needs login, a linked Telegram and a real plan", async () => {
     assert.equal((await app.request("POST", "/invoice", { planId: "1m" }, cookieFor(unlinked))).status, 409);
     const user = await buyer();
     assert.equal((await app.request("POST", "/invoice", { planId: "99m" }, cookieFor(user))).status, 400);
+});
+
+test("website invoice needs no linked Telegram; whoever pays, the buyer's site account gets the days", async () => {
+    const user = await createUser({ email: "buyer@example.test" });
+    assert.equal((await app.request("POST", "/invoice", { planId: "1m", site: true })).status, 401);
+    const buy = () => app.request("POST", "/invoice", { planId: "1m", site: true }, cookieFor(user));
+    const { body } = await buy();
+    assert.equal((await buy()).body.url, body.url);
+    const [invoice] = app.sent("createInvoiceLink");
+    assert.ok(invoice.description.includes("bu***@example.test") && !invoice.description.includes("buyer@"));
+    assert.ok(invoice.description.length <= 255);
+
+    const payer = 4242;
+    await app.webhook(preCheckout(invoice.payload, { from: { id: payer } }));
+    await app.webhook(preCheckout(invoice.payload, { from: { id: payer }, total_amount: 1 }));
+    assert.deepEqual(app.sent("answerPreCheckoutQuery").map((a) => a.ok), [true, false]);
+
+    await app.webhook(paymentUpdate(payer, invoice.payload));
+    await app.webhook(paymentUpdate(payer, invoice.payload));
+    assert.equal(await daysLeft(user), 30);
+
+    // paid once: the same link is refused, and a new purchase gets a new invoice
+    await app.webhook(preCheckout(invoice.payload, { from: { id: payer } }));
+    assert.equal(app.sent("answerPreCheckoutQuery").at(-1).ok, false);
+    assert.notEqual((await buy()).body.url, body.url);
+
+    // the refund goes to the Telegram account that paid
+    const payment = await TelegramPayment.findOne();
+    const admin = await createUser({ role: "admin" });
+    await app.request("POST", `/admin/payments/${payment!._id}/refund`, {}, cookieFor(admin));
+    assert.equal(app.sent("refundStarPayment")[0].user_id, payer);
+    assert.equal(await daysLeft(user), 0);
+});
+
+test("Mini App and website orders are never mixed up", async () => {
+    const user = await buyer();
+    const site = await app.request("POST", "/invoice", { planId: "1m", site: true }, cookieFor(user));
+    const mini = await app.request("POST", "/invoice", { planId: "1m" }, cookieFor(user));
+    assert.notEqual(site.body.url, mini.body.url);
+    const orders = await TelegramOrder.find().sort({ createdAt: 1 });
+    assert.deepEqual(orders.map((o) => o.telegramId ?? null), [null, TG]);
 });
 
 test("pre-checkout accepts a correct order and activates nothing", async () => {

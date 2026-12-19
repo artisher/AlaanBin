@@ -4,7 +4,7 @@ import { BOT_TOKEN, cookieFor, createUser, linkUser, message, signInitData, star
 import { Request as SupportRequest } from "../src/models/Request";
 import { User } from "../src/models/User";
 import { verifyInitData } from "../src/telegram/init-data";
-import { TelegramLink, TelegramLinkToken, TelegramOrder } from "../src/telegram/models";
+import { TelegramLink, TelegramLinkToken } from "../src/telegram/models";
 
 const TG = 2001;
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -106,26 +106,6 @@ test("bot asks first, and only the person who opened the link can confirm", asyn
     assert.equal(await TelegramLink.countDocuments(), 0);
     await press(TG, token);
     assert.ok(await TelegramLink.exists({ telegramId: TG, user: user._id }));
-});
-
-test("buying on the website: confirming in the bot leads straight to the right invoice", async () => {
-    const user = await createUser();
-    const start = async (planId: unknown) => {
-        app.calls.length = 0;
-        const { body } = await app.request("POST", "/link-token", { planId }, cookieFor(user));
-        await app.webhook(message(TG, `/start ${body.token}`));
-        assert.equal(app.sent("createInvoiceLink").length, 0);
-        await press(TG, body.token);
-        return app.sent("sendMessage").at(-1).reply_markup.inline_keyboard[0][0];
-    };
-    const button = await start("6m");
-    const [invoice] = app.sent("createInvoiceLink");
-    assert.equal(invoice.prices[0].amount, 1350);
-    assert.equal(button.url, `https://t.me/$${invoice.payload}`);
-    const order = await TelegramOrder.findOne({ payload: invoice.payload });
-    assert.ok(order!.user.equals(user._id) && order!.telegramId === TG);
-
-    for (const unknown of ["99m", { $ne: 1 }, undefined]) assert.ok((await start(unknown)).web_app);
 });
 
 test("one Telegram per account and one account per Telegram, until unlinked or deleted", async () => {
