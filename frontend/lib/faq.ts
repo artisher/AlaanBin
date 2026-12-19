@@ -69,6 +69,15 @@ export const FAQ: { key: FaqKey; question: string; answer: string }[] = [
     },
 ];
 
+/** Inside Telegram subscriptions are sold with Stars only, so these answers differ there. */
+export const FAQ_IN_TELEGRAM: Partial<Record<FaqKey, string>> = {
+    buy: "در صفحه‌ی خرید اشتراک، پلن مورد نظر را انتخاب کنید و با Telegram Stars بپردازید. اشتراک بعد از پرداخت خودکار فعال می‌شود.",
+    payment: "پرداخت داخل تلگرام فقط با Telegram Stars انجام می‌شود. برای مشکل پرداخت، در ربات دستور /paysupport را بفرستید.",
+    price: "قیمت هر پلن به Stars در صفحه‌ی خرید اشتراک نوشته شده است.",
+    renew: "نه. اشتراک خودکار تمدید نمی‌شود. تاریخ پایان آن در صفحه‌ی حساب کاربری نوشته شده و هر وقت خواستید می‌توانید دوباره با Stars تمدید کنید.",
+    password: "در صفحه‌ی ورود روی «فراموشی رمز عبور» بزنید و ایمیلتان را وارد کنید تا لینک تغییر رمز برایتان فرستاده شود. اگر نرسید، به support@alanbin.com ایمیل بزنید.",
+};
+
 export const faqJsonLd = () => ({
     "@context": "https://schema.org",
     "@type": "FAQPage",

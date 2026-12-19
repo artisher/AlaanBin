@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDown, HelpCircle, ShieldCheck, CreditCard, Tv2, UserPlus, Gift, Euro, RefreshCw, Radio, Ban, Film, KeyRound } from "lucide-react";
-import { FAQ as FAQ_ITEMS, type FaqKey } from "@/lib/faq";
+import { FAQ as FAQ_ITEMS, FAQ_IN_TELEGRAM, type FaqKey } from "@/lib/faq";
+import { useInTelegram } from "@/lib/telegram";
 
 const ICONS: Record<FaqKey, ReactNode> = {
     countries: <ShieldCheck size={22} />,
@@ -23,7 +24,13 @@ const ICONS: Record<FaqKey, ReactNode> = {
 export default function FAQ() {
     const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-    const faqItems = FAQ_ITEMS.map((f) => ({ ...f, icon: ICONS[f.key] }));
+    const inTelegram = useInTelegram();
+
+    const faqItems = FAQ_ITEMS.map((f) => ({
+        ...f,
+        answer: (inTelegram && FAQ_IN_TELEGRAM[f.key]) || f.answer,
+        icon: ICONS[f.key],
+    }));
 
     return (
         <section className="min-h-screen bg-[#0B0F14] py-24">
@@ -285,7 +292,7 @@ export default function FAQ() {
                         <div className="flex justify-center mt-12">
 
                             <a
-                                href="https://wa.me/4367761821284"
+                                href={inTelegram ? "mailto:support@alanbin.com" : "https://wa.me/4367761821284"}
                                 className="
                 rounded-2xl
                 bg-[#14c78b]

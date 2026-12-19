@@ -106,7 +106,7 @@ export const Footer = () => {
 
           <div className="space-y-3 text-sm text-gray-400">
 
-            <p>
+            <p className="tg-hide">
               واتساپ
               <br />
               <Link href="https://wa.me/4367761821284" className="text-white" dir="ltr">
@@ -130,7 +130,7 @@ export const Footer = () => {
               <Link href="https://t.me/alanbintv" className="hover:text-[#10B981] transition">
                 Telegram
               </Link>
-              <Link href="https://wa.me/4367761821284" className="hover:text-[#10B981] transition">
+              <Link href="https://wa.me/4367761821284" className="tg-hide hover:text-[#10B981] transition">
                 Whatsapp
               </Link>
             </div>

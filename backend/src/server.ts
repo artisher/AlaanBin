@@ -49,6 +49,7 @@ import { isOnTrial,
     tokenMatchesUser,
 } from "./lib/auth-utils";
 import { mailEnabled, resetPasswordEmail, sendMail } from "./lib/mailer";
+import { createTelegramRouter } from "./telegram/routes";
 
 dotenv.config();
 const app = express();
@@ -135,6 +136,8 @@ app.use(
     "/api/admin/monitoring",
     monitoringRoutes
 );
+
+app.use("/api/telegram", createTelegramRouter());
 
 app.use("/api/live/fifa", blockTrialUsers, fifaLiveRoutes);
 app.use("/api/live/euronews", blockTrialUsers, euronewsLiveRoutes);

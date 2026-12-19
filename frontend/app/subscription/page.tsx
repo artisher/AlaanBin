@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Check, Crown, Gift, MessageCircle, Smartphone, Tv } from "lucide-react";
 import TvNav from "@/components/TvNav";
+import StarsPlans from "@/components/StarsPlans";
 import {
     WHATSAPP_DISPLAY,
     TRIAL_LABEL,
@@ -94,8 +95,11 @@ export default async function SubscriptionPage() {
                     </div>
                 )}
 
+                {/* ---------- Inside Telegram: Stars only ---------- */}
+                <StarsPlans />
+
                 {/* ---------- Plans ---------- */}
-                <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+                <section className="tg-hide grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
                     {plans.map((plan) => {
                         const monthly = perMonth(plan);
                         const saved = saving(plan);
@@ -183,7 +187,7 @@ export default async function SubscriptionPage() {
                 </section>
 
                 {/* ---------- How to buy ---------- */}
-                <section className="mt-20">
+                <section className="tg-hide mt-20">
                     <div className="mb-6 flex items-center gap-3">
                         <h2 className="text-lg font-semibold md:text-xl">نحوه خرید اشتراک</h2>
                         <span className="h-px flex-1 bg-gradient-to-l from-white/[0.08] to-transparent" />
@@ -203,7 +207,7 @@ export default async function SubscriptionPage() {
                 </section>
 
                 {/* ---------- WhatsApp / TV users ---------- */}
-                <section className="mb-20 mt-12 overflow-hidden rounded-lg border border-white/[0.08] bg-[#11151c]">
+                <section className="tg-hide mb-20 mt-12 overflow-hidden rounded-lg border border-white/[0.08] bg-[#11151c]">
                     <div className="grid md:grid-cols-[1.2fr_1fr]">
                         <div className="p-6 sm:p-8">
                             <div className="mb-4 flex items-center gap-2 text-white/50">

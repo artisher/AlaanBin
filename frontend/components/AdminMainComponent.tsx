@@ -4,6 +4,7 @@ import { ManageUser } from "@/components/ManageUser";
 import { MangeFilms } from "@/components/MangeFilms";
 import { ManageSeries } from "@/components/ManageSeries";
 import { ManageRequests } from "@/components/ManageRequests";
+import { MangePayment } from "@/components/MangePayment";
 import { useEffect, useState } from "react";
 
 import type { User } from "@/types/user";
@@ -21,7 +22,8 @@ type ActiveTab =
     | "users"
     | "movies"
     | "series"
-    | "requests";
+    | "requests"
+    | "payments";
 
 type StatCardProps = {
     title: string;
@@ -527,6 +529,11 @@ export const AdminMainComponent = ({
             id: "requests",
             label: "درخواست‌ها",
             icon: "📨",
+        },
+        {
+            id: "payments",
+            label: "پرداخت‌های تلگرام",
+            icon: "⭐",
         },
     ] as const;
 
@@ -1079,6 +1086,10 @@ export const AdminMainComponent = ({
                             requestsList={requestsList}
                         />
                     )}
+
+                    {/* Telegram Stars payments */}
+
+                    {activeTab === "payments" && <MangePayment />}
 
                 </div>
 

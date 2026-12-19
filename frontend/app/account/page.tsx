@@ -1,4 +1,5 @@
 import ProfileCard from "@/components/ProfileCard";
+import TelegramLinkCard from "@/components/TelegramLinkCard";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -76,10 +77,13 @@ export default async function ProfilePage() {
     ]);
 
     return (
-        <ProfileCard
-            userProfile={userProfile.user}
-            userFavorites={userFavorites}
-        />
+        <>
+            <ProfileCard
+                userProfile={userProfile.user}
+                userFavorites={userFavorites}
+            />
+            <TelegramLinkCard />
+        </>
     );
 }
 

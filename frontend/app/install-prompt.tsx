@@ -37,6 +37,8 @@ export default function InstallPrompt() {
       window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true
     if (standalone || dismissedRecently()) return
+    // a Telegram Mini App cannot be installed
+    if (document.documentElement.dataset.tg) return
 
     const ua = navigator.userAgent
     const isIOS =

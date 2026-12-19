@@ -10,6 +10,8 @@ import type { Metadata, Viewport } from 'next'
 import { pwaMetadata, pwaViewport } from './pwa'
 import InstallPrompt from "./install-prompt";
 import Script from "next/script";
+import TelegramBridge from "@/components/TelegramBridge";
+import { TELEGRAM_FLAG_SCRIPT } from "@/lib/telegram-scripts";
 
 // Visitor analytics (Umami, cookie-free). Turned on by setting NEXT_PUBLIC_UMAMI_WEBSITE_ID in frontend/.env
 const UMAMI_WEBSITE_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
@@ -52,10 +54,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl">
+    <html lang="fa" dir="rtl" suppressHydrationWarning>
       <body className={`${vazirmatn.variable} ${outfit.variable} ${vazirmatn.className} 
 bg-[#0B0F14] overflow-x-hidden`}
       >
+        <script dangerouslySetInnerHTML={{ __html: TELEGRAM_FLAG_SCRIPT }} />
 
         <script
           type="application/ld+json"
@@ -99,6 +102,7 @@ bg-[#0B0F14] overflow-x-hidden`}
 
           {children}
           <InstallPrompt />
+          <TelegramBridge />
           <Footer />
 
           <Toaster

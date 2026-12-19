@@ -26,7 +26,7 @@ export const Cta = () => {
 
                 <p className="mt-5 max-w-2xl text-base leading-8 text-gray-400 md:mt-6 md:text-lg">
                     ثبت‌نام کن و {TRIAL_LABEL} رایگان ببین؛ بدون کارت بانکی، بدون تمدید خودکار.
-                    بعد از آن از ماهی ۳٫۷۵ یورو.
+                    <span className="tg-hide"> بعد از آن از ماهی ۳٫۷۵ یورو.</span>
                 </p>
 
                 <div className="mt-8 md:mt-10">

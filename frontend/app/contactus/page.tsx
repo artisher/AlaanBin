@@ -296,14 +296,14 @@ export default function ContactUs() {
                                         </h3>
 
                                         <p className="text-gray-400 mt-2 leading-8">
-                                            پاسخگویی از طریق ایمیل و واتساپ
+                                            پاسخگویی از طریق ایمیل<span className="tg-hide"> و واتساپ</span>
                                             <br />
 
                                             <a
                                                 href="https://wa.me/4367761821284"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="text-[#14c78b] hover:underline transition"
+                                                className="tg-hide text-[#14c78b] hover:underline transition"
                                                 dir="ltr"
                                             >
                                                 +43 677 618 21284

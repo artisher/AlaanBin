@@ -20,7 +20,7 @@ const perks = [
 
 export function LandingPricing() {
     return (
-        <section id="pricing" className="relative overflow-hidden py-16 md:py-24">
+        <section id="pricing" className="tg-hide relative overflow-hidden py-16 md:py-24">
             {/* Background */}
             <div aria-hidden className="pointer-events-none absolute inset-0">
                 <div

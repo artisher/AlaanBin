@@ -159,3 +159,10 @@ body {
         transition-duration: 0ms !important;
     }
 }
+
+/* Inside Telegram only Stars may be offered: other prices and payment contacts are hidden there.
+   html[data-tg] is set before the first paint by the script in app/layout.tsx */
+html[data-tg] .tg-hide,
+html:not([data-tg]) .tg-only {
+    display: none !important;
+}
