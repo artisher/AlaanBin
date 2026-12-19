@@ -12,7 +12,7 @@ import { verifyInitData } from "./init-data";
 import { LINK_TOKEN_MINUTES, consumeLinkToken, createLinkToken, findLinkedUser } from "./linking";
 import { TelegramLink, TelegramPayment } from "./models";
 import { createInvoice, refundPayment } from "./payments";
-import { STAR_PLANS } from "./plans";
+import { STAR_PLANS, findPlan } from "./plans";
 
 const sameSecret = (given: unknown, expected: string) => {
     const hash = (s: string) => crypto.createHash("sha256").update(s).digest();
@@ -93,8 +93,8 @@ export function createTelegramRouter(api: BotApi = callBotApi) {
         res.json({ linked: !!link, username: link?.username ?? null });
     });
 
-    router.post("/link-token", limiter(20), requireUser, async (_req, res) => {
-        const token = await createLinkToken(res.locals.user._id);
+    router.post("/link-token", limiter(20), requireUser, async (req, res) => {
+        const token = await createLinkToken(res.locals.user._id, findPlan(req.body?.planId)?.id);
         res.set("Cache-Control", "no-store").json({
             token,
             url: `https://t.me/${botUsername()}?start=${token}`,
@@ -105,9 +105,9 @@ export function createTelegramRouter(api: BotApi = callBotApi) {
     // Mini App: the signed-in user's fresh token + Telegram's signed data
     router.post("/link", limiter(20), async (req, res) => {
         const tg = verifyInitData(req.body?.initData, botToken());
-        const result = tg ? await consumeLinkToken(req.body?.token, tg) : "invalid";
-        if (result === "linked") return res.json({ linked: true });
-        return res.status(result === "invalid" ? 400 : 409).json({ message: LINK_ERRORS[result] });
+        const { status } = tg ? await consumeLinkToken(req.body?.token, tg) : { status: "invalid" as const };
+        if (status === "linked") return res.json({ linked: true });
+        return res.status(status === "invalid" ? 400 : 409).json({ message: LINK_ERRORS[status] });
     });
 
     router.delete("/link", requireUser, async (_req, res) => {

@@ -7,19 +7,12 @@ import toast from "react-hot-toast";
 import { Star } from "lucide-react";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { fa } from "@/lib/plans";
-import { errorText, linkThisTelegram, loadWebApp, telegramApi, useInTelegram } from "@/lib/telegram";
-
-type StarPlan = { id: string; title: string; days: number; stars: number };
-
-const expiry = async () => {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? ""}/api/auth/me`, { credentials: "include", cache: "no-store" });
-    return res.ok ? ((await res.json()).user?.subscriptionExpireDate ?? null) : null;
-};
+import { errorText, fetchExpiry, linkThisTelegram, loadStarPlans, loadWebApp, telegramApi, useInTelegram, type StarPlan } from "@/lib/telegram";
 
 /** The payment event reaches our server separately, normally within a second or two. */
 async function waitForActivation(before: string | null) {
     for (let i = 0; i < 15; i++) {
-        const now = await expiry().catch(() => before);
+        const now = await fetchExpiry().catch(() => before);
         if (now !== before) return true;
         await new Promise((r) => setTimeout(r, 1500));
     }
@@ -37,8 +30,8 @@ export default function StarsPlans() {
 
     useEffect(() => {
         if (!inTelegram) return;
-        telegramApi<{ plans: StarPlan[] }>("/plans")
-            .then((data) => setPlans(data.plans))
+        loadStarPlans()
+            .then(setPlans)
             .catch((err) => setError(errorText(err)));
     }, [inTelegram]);
 
@@ -67,7 +60,7 @@ export default function StarsPlans() {
             if (!app?.isVersionAtLeast("6.1")) throw new Error("برای پرداخت، تلگرام خود را به‌روز کنید.");
             const { linked } = await telegramApi<{ linked: boolean }>("/link");
             if (!linked) await linkThisTelegram();
-            const before = await expiry();
+            const before = await fetchExpiry();
             const { url } = await telegramApi<{ url: string }>("/invoice", { method: "POST", body: { planId } });
             app.openInvoice(url, (status) => void finish(status, before));
         } catch (err) {

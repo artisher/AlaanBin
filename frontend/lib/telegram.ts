@@ -71,6 +71,24 @@ export async function telegramApi<T>(path: string, options: { method?: string; b
     return data as T;
 }
 
+export type StarPlan = { id: string; title: string; days: number; stars: number };
+
+let starPlans: Promise<StarPlan[]> | undefined;
+/** Asked once per page visit, also when several buttons need it. */
+export const loadStarPlans = () =>
+    (starPlans ??= telegramApi<{ plans: StarPlan[] }>("/plans")
+        .then((data) => data.plans)
+        .catch((err) => {
+            starPlans = undefined;
+            throw err;
+        }));
+
+/** End date of the signed-in user's subscription; it changes when a payment has been activated. */
+export async function fetchExpiry(): Promise<string | null> {
+    const res = await fetch(`${API_URL}/api/auth/me`, { credentials: "include", cache: "no-store" });
+    return res.ok ? ((await res.json()).user?.subscriptionExpireDate ?? null) : null;
+}
+
 /** Links the signed-in site account to the Telegram account that opened the Mini App. */
 export async function linkThisTelegram() {
     const app = await loadWebApp();

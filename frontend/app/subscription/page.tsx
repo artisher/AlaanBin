@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { Check, Crown, Gift, MessageCircle, Smartphone, Tv } from "lucide-react";
 import TvNav from "@/components/TvNav";
 import StarsPlans from "@/components/StarsPlans";
+import SiteStarsBuy from "@/components/SiteStarsBuy";
 import {
     WHATSAPP_DISPLAY,
     TRIAL_LABEL,
@@ -23,12 +24,12 @@ export const metadata: Metadata = {
     alternates: { canonical: "/subscription" },
 };
 
-const features = ["دسترسی کامل به آرشیو", "پخش زنده شبکه‌ها", "کیفیت Full HD", "بدون تبلیغات", "پشتیبانی واتساپ"];
+const features = ["دسترسی کامل به آرشیو", "پخش زنده شبکه‌ها", "کیفیت Full HD", "بدون تبلیغات", "پشتیبانی فارسی"];
 
 const steps = [
-    { title: "انتخاب پلن", text: "پلن موردنظر را انتخاب کنید و روی «خرید این اشتراک» بزنید." },
-    { title: "پیام در واتساپ", text: "در واتساپ پیام دهید تا اطلاعات پرداخت برای شما ارسال شود." },
-    { title: "فعال‌سازی", text: "بعد از تأیید پرداخت، اشتراک شما در کوتاه‌ترین زمان فعال می‌شود." },
+    { title: "انتخاب پلن", text: "وارد حساب خود شوید و روی دکمه‌ی خرید پلن موردنظر بزنید." },
+    { title: "پرداخت در تلگرام", text: "فاکتور در تلگرام باز می‌شود؛ با Telegram Stars پرداخت کنید. بار اول، حساب خود را هم تأیید می‌کنید." },
+    { title: "فعال‌سازی", text: "اشتراک شما بلافاصله بعد از پرداخت خودکار فعال می‌شود." },
 ];
 
 export default async function SubscriptionPage() {
@@ -165,6 +166,9 @@ export default async function SubscriptionPage() {
                                     ))}
                                 </ul>
 
+                                <div className="mt-auto">
+                                    <SiteStarsBuy planId={plan.id} primary={plan.popular} />
+                                </div>
                                 <a
                                     href={waLink(planWhatsAppText(plan))}
                                     target="_blank"
@@ -172,14 +176,10 @@ export default async function SubscriptionPage() {
                                     data-tv-focus
                                     data-umami-event="buy-click"
                                     data-umami-event-plan={plan.id}
-                                    className={`tv-focus mt-auto flex h-12 items-center justify-center gap-2.5 rounded-md text-sm font-semibold transition-[transform,background-color,border-color] duration-200 hover:scale-[1.02] ${
-                                        plan.popular
-                                            ? "bg-[#14c78b] text-[#0B0F14]"
-                                            : "border border-white/15 text-white hover:border-white/30 hover:bg-white/[0.04]"
-                                    }`}
+                                    className="tv-focus mt-2 flex h-10 items-center justify-center gap-2 rounded-md text-xs text-white/60 transition-colors hover:text-white"
                                 >
-                                    <MessageCircle size={18} />
-                                    خرید این اشتراک
+                                    <MessageCircle size={15} />
+                                    خرید از واتساپ
                                 </a>
                             </article>
                         );
@@ -216,7 +216,7 @@ export default async function SubscriptionPage() {
                             </div>
                             <h2 className="text-xl font-semibold md:text-2xl">خرید از طریق واتساپ</h2>
                             <p className="mt-3 max-w-md text-sm leading-7 text-white/50">
-                                اگر امکان باز کردن واتساپ را ندارید، شماره زیر را در تلفن همراه خود ذخیره کنید و پیام دهید.
+                                اگر تلگرام ندارید یا به کمک نیاز دارید، در واتساپ پیام دهید. روی تلویزیون، شماره زیر را در تلفن همراه خود ذخیره کنید و پیام دهید.
                             </p>
 
                             <a
