@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
-import { Tv, Trophy, Globe, Music, Clapperboard, LayoutGrid, Server, Baby, type LucideIcon } from "lucide-react";
+import { Tv, Trophy, Globe, Music, Clapperboard, LayoutGrid, Server, Baby, ChevronDown, type LucideIcon } from "lucide-react";
 import { useTvNavigation } from "../../components/useTvNavigation";
 import { useAuth } from "../providers/AuthProvider";
 
@@ -120,6 +121,9 @@ const mainIdOf = (id: string) => id.replace(/-backup$/, "");
 const channelNumber = (id: string) => MAIN_CHANNELS.findIndex((c) => c.id === mainIdOf(id)) + 1;
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
+
+/* Channels shown per section before the "more" button */
+const COLLAPSED_COUNT = 10;
 
 export default function LivePage() {
     useTvNavigation();
@@ -254,11 +258,7 @@ export default function LivePage() {
                                     </p>
                                 )}
 
-                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 tv:gap-5">
-                                    {section.channels.map((ch) => (
-                                        <ChannelCard key={ch.id} channel={ch} number={channelNumber(ch.id)} />
-                                    ))}
-                                </div>
+                                <ChannelGrid channels={section.channels} label={section.label} />
                             </section>
                         );
                     })}
@@ -290,7 +290,100 @@ export default function LivePage() {
     );
 }
 
-function ChannelCard({ channel, number }: { channel: Channel; number: number }) {
+/* First channels of a section; the rest slide open and closed with the button below the grid */
+function ChannelGrid({ channels, label }: { channels: Channel[]; label: string }) {
+    const [open, setOpen] = useState(false);
+    const gridRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const openFrom = useRef<{ height: number; keyboard: boolean } | null>(null);
+    const busy = useRef(false);
+    const extra = channels.length - COLLAPSED_COUNT;
+
+    /* Animates the grid height. With `pin`, the button stays where it is on screen while the list closes above it. */
+    const slide = (from: number, to: number, pin: boolean, done: () => void) => {
+        const grid = gridRef.current;
+        if (!grid) return done();
+        const root = document.documentElement;
+        const pinnedTop = buttonRef.current?.getBoundingClientRect().top ?? 0;
+        const keepPinned = () => {
+            const top = buttonRef.current?.getBoundingClientRect().top;
+            if (pin && top !== undefined) window.scrollBy({ top: top - pinnedTop, behavior: "instant" });
+        };
+        const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+        const startedAt = performance.now();
+        busy.current = true;
+        grid.style.overflow = "hidden";
+        grid.style.height = `${from}px`;
+        // otherwise the browser scrolls along with the content that moves below the grid
+        root.style.setProperty("overflow-anchor", "none");
+
+        const step = (now: number) => {
+            const t = duration ? Math.min(1, Math.max(0, (now - startedAt) / duration)) : 1;
+            if (t < 1) {
+                grid.style.height = `${from + (to - from) * (1 - (1 - t) ** 3)}px`;
+                keepPinned();
+                requestAnimationFrame(step);
+                return;
+            }
+            done();
+            grid.style.height = "";
+            grid.style.overflow = "";
+            keepPinned();
+            root.style.removeProperty("overflow-anchor");
+            busy.current = false;
+        };
+        requestAnimationFrame(step);
+    };
+
+    useLayoutEffect(() => {
+        const start = openFrom.current;
+        const grid = gridRef.current;
+        if (!open || !start || !grid) return;
+        openFrom.current = null;
+        slide(start.height, grid.offsetHeight, false, () => {});
+        // remote / keyboard: continue from the first new channel
+        if (start.keyboard) (grid.children[COLLAPSED_COUNT] as HTMLElement | undefined)?.focus({ preventScroll: true });
+    }, [open]);
+
+    const toggle = (e: MouseEvent) => {
+        const grid = gridRef.current;
+        if (!grid || busy.current) return;
+        if (!open) {
+            openFrom.current = { height: grid.offsetHeight, keyboard: e.detail === 0 };
+            setOpen(true);
+            return;
+        }
+        const last = grid.children[COLLAPSED_COUNT - 1].getBoundingClientRect();
+        slide(grid.offsetHeight, last.bottom - grid.getBoundingClientRect().top, true, () => flushSync(() => setOpen(false)));
+    };
+
+    return (
+        <>
+            <div ref={gridRef} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 tv:gap-5">
+                {channels.map((ch, i) => (
+                    <ChannelCard key={ch.id} channel={ch} number={channelNumber(ch.id)} hidden={!open && i >= COLLAPSED_COUNT} />
+                ))}
+            </div>
+            {extra > 0 && (
+                <button
+                    ref={buttonRef}
+                    type="button"
+                    data-tv-focus
+                    aria-expanded={open}
+                    aria-label={open ? `بستن فهرست ${label}` : `نمایش ${fa(extra)} شبکه بیشتر در ${label}`}
+                    onClick={toggle}
+                    className="tv-focus mx-auto mt-5 flex items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.02] px-5 py-2.5 text-sm font-medium text-white/65 transition-colors duration-150 hover:border-white/20 hover:text-white tv:text-lg"
+                >
+                    {open ? "بستن" : "بیشتر"}
+                    {!open && <span className="text-xs tabular-nums text-white/40">{fa(extra)} شبکه دیگر</span>}
+                    <ChevronDown size={16} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+                </button>
+            )}
+        </>
+    );
+}
+
+function ChannelCard({ channel, number, hidden = false }: { channel: Channel; number: number; hidden?: boolean }) {
     const accent = ACCENT[channel.category] ?? "#14c78b";
     const isBackup = channel.category === "backup";
     const href = channel.comingSoon ? `/live/${channel.id}?comingSoon=true` : `/live/${channel.id}`;
@@ -305,7 +398,7 @@ function ChannelCard({ channel, number }: { channel: Channel; number: number }) 
                     background: `linear-gradient(180deg, ${accent}0d 0%, transparent 55%), #11151c`,
                 } as CSSProperties
             }
-            className={`tv-focus group relative flex flex-col overflow-hidden rounded-lg border border-white/[0.07] p-4 transition-[transform,border-color] duration-200 will-change-transform hover:-translate-y-0.5 hover:border-[var(--accent-soft)] focus-visible:-translate-y-0.5 focus-visible:border-[var(--accent-soft)] md:p-5 ${channel.comingSoon ? "opacity-55" : ""
+            className={`tv-focus group relative ${hidden ? "hidden" : "flex"} flex-col overflow-hidden rounded-lg border border-white/[0.07] p-4 transition-[transform,border-color] duration-200 will-change-transform hover:-translate-y-0.5 hover:border-[var(--accent-soft)] focus-visible:-translate-y-0.5 focus-visible:border-[var(--accent-soft)] md:p-5 ${channel.comingSoon ? "opacity-55" : ""
                 }`}
         >
             {/* Accent line */}
