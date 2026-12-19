@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="overflow-x-hidden">
+    <div className="overflow-x-clip">
       {/* page heading for search engines and screen readers; the hero slider has no text heading */}
       <h1 className="sr-only">الان‌بین؛ تماشای آنلاین فیلم، سریال و پخش زنده ایرانی در خارج از کشور</h1>
       <LandingHero />

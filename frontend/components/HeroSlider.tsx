@@ -68,10 +68,12 @@ export const HeroSlider = ({ movies, onMovieClick }: HeroSliderProps) => {
                 {slides.map((movie) => (
                     <SwiperSlide key={movie._id}>
                         <div className={`relative isolate w-full overflow-hidden ${HERO_HEIGHT}`}>
+                            <img src={movie.heroImage} alt="" aria-hidden className="hero-backdrop" />
+
                             <img
                                 src={movie.heroImage}
                                 alt={movie.title}
-                                className="absolute inset-0 h-full w-full object-cover object-[15%_center] sm:object-[35%_35%] md:object-[40%_35%] lg:object-center"
+                                className="hero-photo"
                             />
 
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/35 to-[#0B0F14]/10" />

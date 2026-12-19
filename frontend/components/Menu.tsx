@@ -30,7 +30,7 @@ export const Menu = () => {
 
     useEffect(() => {
         const handleScroll = () => {
-            setScrolled(window.scrollY > 150);
+            setScrolled(window.scrollY > 20);
         };
 
         handleScroll();
