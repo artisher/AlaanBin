@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
+import FullscreenPlayer from "./FullscreenPlayer";
 
 type LivePlayerProps = {
     streamUrl: string;
@@ -425,7 +426,10 @@ export default function LivePlayer({
 
 
     return (
-        <div className="relative w-full aspect-video rounded-xl bg-black overflow-hidden">
+        <FullscreenPlayer
+            hideButton={!!playerError}
+            className="relative w-full aspect-video overflow-hidden rounded-lg border border-white/[0.07] bg-black"
+        >
 
             {playerError ? (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0B0F14] px-5 text-center">
@@ -481,11 +485,11 @@ export default function LivePlayer({
                     ref={videoRef}
                     controls
                     playsInline
-                    className="aspect-video w-full rounded-xl bg-black"
+                    className="aspect-video w-full bg-black"
                 />
             )}
 
-        </div>
+        </FullscreenPlayer>
     );
 }
 

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Lock, Play, RotateCw, Star, TriangleAlert, T
 
 import type { Episode, Series } from "@/types/Series";
 import { useTvNavigation } from "@/components/useTvNavigation";
+import FullscreenPlayer from "@/components/FullscreenPlayer";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -262,7 +263,7 @@ export default function SeriesClient({ id }: { id: string }) {
                 {/* Player */}
                 {selectedEpisode && (
                     <section ref={playerRef} className="mb-12 scroll-mt-6">
-                        <div className="relative overflow-hidden rounded-lg border border-white/[0.07] bg-black">
+                        <FullscreenPlayer hideButton={!videoSrc} className="relative overflow-hidden rounded-lg border border-white/[0.07] bg-black">
                             <span aria-hidden className="absolute inset-x-0 top-0 z-10 h-[2px] bg-[#14c78b] opacity-70" />
                             {videoSrc ? (
                                 <video
@@ -290,7 +291,7 @@ export default function SeriesClient({ id }: { id: string }) {
                                     )}
                                 </div>
                             )}
-                        </div>
+                        </FullscreenPlayer>
 
                         {/* Now playing + prev/next */}
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">

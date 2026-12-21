@@ -160,6 +160,43 @@ body {
     }
 }
 
+/* Player filling the page where the browser has no real full screen (FullscreenPlayer.tsx).
+   A phone held upright shows the picture sideways, so it uses the whole screen. */
+.player-filling {
+    overflow: hidden;
+}
+
+.player-fill {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 200;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+}
+
+.player-fill video {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+}
+
+@media (orientation: portrait) and (max-width: 767px) {
+    .player-fill {
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        transform-origin: top left;
+        transform: translateX(100vw) rotate(90deg);
+    }
+}
+
 /* Inside Telegram only Stars may be offered: other prices and payment contacts are hidden there.
    html[data-tg] is set before the first paint by the script in app/layout.tsx */
 html[data-tg] .tg-hide,

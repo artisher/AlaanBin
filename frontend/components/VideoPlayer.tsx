@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import FullscreenPlayer from "./FullscreenPlayer";
+import TvNav from "./TvNav";
 
 export const VideoPlayer = ({ video }: any) => {
     const movie = video;
@@ -56,11 +58,15 @@ export const VideoPlayer = ({ video }: any) => {
     }, [movie?.videoUrl]);
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#090909] via-[#111315] to-[#0b0b0b] text-white">
+            <TvNav />
             <div className="max-w-7xl mx-auto px-5 py-8">
 
                 {/* Video */}
 
-                <div className="overflow-hidden rounded-3xl border border-[#14c78b]/20 shadow-[0_0_45px_rgba(20,199,139,.15)]">
+                <FullscreenPlayer
+                    hideButton={!videoSrc}
+                    className="overflow-hidden rounded-lg border border-[#14c78b]/20 shadow-[0_0_45px_rgba(20,199,139,.15)]"
+                >
                     {videoSrc ? (
                         <video
                             controlsList="nodownload"
@@ -74,7 +80,7 @@ export const VideoPlayer = ({ video }: any) => {
                             در حال آماده‌سازی ویدئو...
                         </div>
                     )}
-                </div>
+                </FullscreenPlayer>
 
                 {/* Content */}
                 <div className="mt-10 grid lg:grid-cols-[280px_1fr] gap-10">

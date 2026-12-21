@@ -274,8 +274,8 @@ export default async function LiveChannelPage({ params }: PageProps) {
                 </div>
 
                 {/* Player */}
-                <div className="relative overflow-hidden rounded-lg border border-white/[0.07] bg-black">
-                    <span aria-hidden className="absolute inset-x-0 top-0 z-10 h-[2px] opacity-70" style={{ background: accent }} />
+                <div className="relative">
+                    <span aria-hidden className="absolute inset-x-0 top-0 z-10 h-[2px] rounded-t-lg opacity-70" style={{ background: accent }} />
                     <LivePlayer streamUrl={selected.streamUrl} sessionType={sessionType} paidOnly={PAID_ONLY.includes(mainId)} />
                 </div>
 
