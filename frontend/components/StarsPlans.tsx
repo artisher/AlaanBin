@@ -29,11 +29,11 @@ export default function StarsPlans() {
     const [busy, setBusy] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!inTelegram) return;
-        loadStarPlans()
+        if (!inTelegram || loading) return;
+        loadStarPlans(user?.email)
             .then(setPlans)
             .catch((err) => setError(errorText(err)));
-    }, [inTelegram]);
+    }, [inTelegram, user?.email, loading]);
 
     if (!inTelegram) return null;
 

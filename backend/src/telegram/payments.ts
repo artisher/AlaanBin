@@ -4,7 +4,7 @@ import { User } from "../models/User";
 import { BotApiError, type BotApi } from "./bot-api";
 import { maskEmail } from "./linking";
 import { TelegramLink, TelegramOrder, TelegramPayment, modelsReady } from "./models";
-import { findPlan } from "./plans";
+import { findPlan, plansFor } from "./plans";
 
 export const CURRENCY = "XTR";
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,11 +24,11 @@ type SuccessfulPayment = {
  */
 export async function createInvoice(
     api: BotApi,
-    user: { _id: unknown; email: string },
+    user: { _id: unknown; email: string; role?: string | null },
     planId: unknown,
     telegramId?: number
 ) {
-    const plan = findPlan(planId);
+    const plan = plansFor(user.role).find((p) => p.id === planId);
     if (!plan) return null;
     await modelsReady();
 

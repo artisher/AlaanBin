@@ -91,6 +91,24 @@ test("website invoice needs no linked Telegram; whoever pays, the buyer's site a
     assert.equal(await daysLeft(user), 0);
 });
 
+test("only admins can see and buy the test plan", async () => {
+    const ids = async (headers = {}) => (await app.request("GET", "/plans", undefined, headers)).body.plans.map((p: any) => p.id);
+    const buy = (user: any) => app.request("POST", "/invoice", { planId: "test", site: true }, cookieFor(user));
+    const user = await createUser();
+    const admin = await createUser({ role: "admin" });
+    assert.ok(!(await ids()).includes("test") && !(await ids(cookieFor(user))).includes("test"));
+    assert.ok((await ids(cookieFor(admin))).includes("test"));
+    assert.equal((await buy(user)).status, 400);
+
+    assert.equal((await buy(admin)).status, 200);
+    const [invoice] = app.sent("createInvoiceLink");
+    assert.deepEqual(invoice.prices.map((p: any) => p.amount), [1]);
+    await app.webhook(preCheckout(invoice.payload, { total_amount: 1 }));
+    assert.equal(app.sent("answerPreCheckoutQuery")[0].ok, true);
+    await app.webhook(paymentUpdate(TG, invoice.payload, { total_amount: 1 }));
+    assert.equal(await daysLeft(admin), 1);
+});
+
 test("Mini App and website orders are never mixed up", async () => {
     const user = await buyer();
     const site = await app.request("POST", "/invoice", { planId: "1m", site: true }, cookieFor(user));

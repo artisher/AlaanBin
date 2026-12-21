@@ -12,7 +12,7 @@ import { verifyInitData } from "./init-data";
 import { LINK_TOKEN_MINUTES, consumeLinkToken, createLinkToken, findLinkedUser } from "./linking";
 import { TelegramLink, TelegramPayment } from "./models";
 import { createInvoice, refundPayment } from "./payments";
-import { STAR_PLANS } from "./plans";
+import { plansFor } from "./plans";
 
 const sameSecret = (given: unknown, expected: string) => {
     const hash = (s: string) => crypto.createHash("sha256").update(s).digest();
@@ -28,16 +28,21 @@ const limiter = (limit: number) =>
         message: { message: "درخواست‌ها زیاد بود. لطفاً چند دقیقه دیگر دوباره امتحان کنید." },
     });
 
-async function requireUser(req: Request, res: Response, next: NextFunction) {
+async function currentUser(req: Request) {
     try {
         const decoded = jwt.verify(req.cookies?.token, process.env.JWT_SECRET!) as { id: string; tv?: number };
         const user = await User.findById(decoded.id);
-        if (user && tokenMatchesUser(decoded, user)) {
-            res.locals.user = user;
-            return next();
-        }
+        return user && tokenMatchesUser(decoded, user) ? user : null;
     } catch {
-        // falls through to 401
+        return null;
+    }
+}
+
+async function requireUser(req: Request, res: Response, next: NextFunction) {
+    const user = await currentUser(req);
+    if (user) {
+        res.locals.user = user;
+        return next();
     }
     return res.status(401).json({ code: "AUTH_REQUIRED", message: "ابتدا وارد حساب شوید" });
 }
@@ -70,8 +75,10 @@ export function createTelegramRouter(api: BotApi = callBotApi) {
         }
     });
 
-    router.get("/plans", (_req, res) => {
-        res.json({ plans: STAR_PLANS });
+    // admins also get the test plan
+    router.get("/plans", async (req, res) => {
+        const user = req.cookies?.token ? await currentUser(req) : null;
+        res.set("Cache-Control", "no-store").json({ plans: plansFor(user?.role) });
     });
 
     // Mini App start: signs a linked user in

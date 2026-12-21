@@ -24,11 +24,12 @@ export default function SiteStarsBuy({ planId, primary }: { planId: string; prim
     const [pending, setPending] = useState<Pending | null>(null);
 
     useEffect(() => {
+        if (loading) return;
         // when Telegram payments are off the button simply stays away; WhatsApp is still there
-        loadStarPlans()
+        loadStarPlans(user?.email)
             .then((plans) => setStars(plans.find((p) => p.id === planId)?.stars ?? null))
             .catch(() => {});
-    }, [planId]);
+    }, [planId, user?.email, loading]);
 
     useEffect(() => {
         if (!pending) return;

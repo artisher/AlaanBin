@@ -73,15 +73,19 @@ export async function telegramApi<T>(path: string, options: { method?: string; b
 
 export type StarPlan = { id: string; title: string; days: number; stars: number };
 
-let starPlans: Promise<StarPlan[]> | undefined;
-/** Asked once per page visit, also when several buttons need it. */
-export const loadStarPlans = () =>
-    (starPlans ??= telegramApi<{ plans: StarPlan[] }>("/plans")
-        .then((data) => data.plans)
-        .catch((err) => {
-            starPlans = undefined;
-            throw err;
-        }));
+let starPlans: { email?: string; plans: Promise<StarPlan[]> } | undefined;
+/** Asked once per signed-in user, also when several buttons need it. Admins get an extra plan, so a login asks again. */
+export function loadStarPlans(email?: string) {
+    if (!starPlans || starPlans.email !== email) {
+        const plans = telegramApi<{ plans: StarPlan[] }>("/plans").then((data) => data.plans);
+        const entry = { email, plans };
+        plans.catch(() => {
+            if (starPlans === entry) starPlans = undefined;
+        });
+        starPlans = entry;
+    }
+    return starPlans.plans;
+}
 
 /** End date of the signed-in user's subscription; it changes when a payment has been activated. */
 export async function fetchExpiry(): Promise<string | null> {

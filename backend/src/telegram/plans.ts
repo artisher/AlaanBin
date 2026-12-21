@@ -8,4 +8,9 @@ export const STAR_PLANS: readonly StarPlan[] = [
     { id: "12m", title: "اشتراک ۱ ساله", days: 365, stars: 2250 },
 ];
 
-export const findPlan = (id: unknown) => STAR_PLANS.find((p) => p.id === id);
+/** Cheapest real payment Telegram allows, to test the whole flow. Only admins can see or buy it. */
+export const TEST_PLAN: StarPlan = { id: "test", title: "پلن تست ۱ روزه", days: 1, stars: 1 };
+
+export const plansFor = (role?: string | null) => (role === "admin" ? [TEST_PLAN, ...STAR_PLANS] : STAR_PLANS);
+
+export const findPlan = (id: unknown) => [TEST_PLAN, ...STAR_PLANS].find((p) => p.id === id);

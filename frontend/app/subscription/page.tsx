@@ -5,6 +5,7 @@ import { Check, Crown, Gift, MessageCircle, Smartphone, Tv } from "lucide-react"
 import TvNav from "@/components/TvNav";
 import StarsPlans from "@/components/StarsPlans";
 import SiteStarsBuy from "@/components/SiteStarsBuy";
+import TestPlan from "@/components/TestPlan";
 import {
     WHATSAPP_DISPLAY,
     TRIAL_LABEL,
@@ -98,6 +99,8 @@ export default async function SubscriptionPage() {
 
                 {/* ---------- Inside Telegram: Stars only ---------- */}
                 <StarsPlans />
+
+                <TestPlan />
 
                 {/* ---------- Plans ---------- */}
                 <section className="tg-hide grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
