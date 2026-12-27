@@ -57,6 +57,28 @@ const updateUserOnServer = async (userId: string, userData: User) => {
     }
 };
 
+// Read-only: never sent back to the server. Times are in the admin's own time zone.
+const formatSignUp = (value?: string | Date | null) => {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return null;
+
+    // Browsers order the parts differently, so put them together here: شنبه ۲۸ آذر ۱۴۰۵
+    const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+        weekday: "long", year: "numeric", month: "long", day: "numeric",
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+
+    return {
+        persian: `${part("weekday")} ${part("day")} ${part("month")} ${part("year")}`,
+        gregorian: date.toLocaleDateString("en-GB", {
+            year: "numeric", month: "short", day: "numeric",
+        }),
+        time: date.toLocaleTimeString("fa-IR", {
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+        }),
+    };
+};
+
 const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, onSave }) => {
 
     const [editedUser, setEditedUser] = useState<User | null>(user);
@@ -115,6 +137,8 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, on
 
     if (!isOpen || !editedUser) return null;
 
+    const signUp = formatSignUp(editedUser.signUpDate);
+
     return (
         <div
             className="fixed inset-0 bg-black/60 flex justify-center items-center z-50"
@@ -134,6 +158,22 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, on
                 <h2 className="text-xl font-bold mb-6 text-white">
                     ویرایش کاربر: {editedUser.fullName}
                 </h2>
+
+                <div className="mb-6 rounded-md border border-gray-600 bg-gray-900/40 p-3 text-sm text-gray-300">
+                    <span className="block font-medium mb-1">زمان ثبت‌نام</span>
+                    {signUp ? (
+                        <>
+                            <span className="block text-white text-base">
+                                {signUp.persian}، ساعت {signUp.time}
+                            </span>
+                            <span className="block text-xs text-gray-400 mt-1">
+                                <bdi dir="ltr">{signUp.gregorian}</bdi> (به ساعت دستگاه شما)
+                            </span>
+                        </>
+                    ) : (
+                        <span className="text-gray-400">ثبت نشده</span>
+                    )}
+                </div>
 
                 <div className="space-y-5 flex flex-wrap gap-6 justify-center">
                     {/* نام کامل */}
